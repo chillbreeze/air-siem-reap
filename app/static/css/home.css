@@ -209,7 +209,14 @@ html[data-theme="light"] {
     margin-top: 1.5rem;
 }
 
-/* Hint under Updated: says "Tap" on touchscreens, "Click" when there's a mouse */
+/* Hint below the AQI card: same small dim text as Updated, centered on its own line */
+.tap-hint {
+    text-align: center;
+    margin-top: 0;
+    margin-bottom: 1.5rem;
+}
+
+/* Hint wording: "Tap" on touchscreens, "Click" when there's a mouse */
 .hint-mouse {
     display: none;
 }
@@ -292,8 +299,15 @@ html[data-theme="light"] {
         display: block;
     }
 
+    /* Divider at the bottom of the AQI card, then 1.5rem down to the hint */
     .hero {
-        padding: 2rem 0 3rem;
+        padding: 2rem 0 1.5rem;
+        margin-bottom: 0;
+    }
+
+    /* Room between the hint and the Climate section */
+    .tap-hint {
+        margin-bottom: 3rem;
     }
 
     .hero-link {

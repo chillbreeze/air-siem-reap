@@ -35,7 +35,7 @@
         </title>
         <link rel="icon" href="./images/favicon.ico" />
         <link rel="stylesheet" href="/static/css/shared.css" />
-        <link rel="stylesheet" href="/static/css/home.css?v=5" />
+        <link rel="stylesheet" href="/static/css/home.css?v=6" />
         <script>
             (function () {
                 var t = localStorage.getItem("theme");
@@ -101,10 +101,12 @@
                     <div class="aqi-value loading" id="aqi-raw">--</div>
                     <div class="aqi-status" id="aqi-status">Loading...</div>
                     <div class="updated" id="updated">Updated --</div>
-                    <!-- Hint that every reading opens its own charts page -->
-                    <div class="updated"><span class="hint-touch">Tap</span><span class="hint-mouse">Click</span> any number for charts &amp; trends</div>
                     <hr class="updated-rule" />
                 </a>
+
+                <!-- Hint that every number (AQI included) opens its own charts page.
+                     Sits outside the AQI link so it doesn't look like part of that card. -->
+                <div class="updated tap-hint"><span class="hint-touch">Tap</span><span class="hint-mouse">Click</span> any number for charts &amp; trends</div>
 
                 <section class="pm-section">
                     <h2>Climate</h2>
