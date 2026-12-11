@@ -209,6 +209,20 @@ html[data-theme="light"] {
     margin-top: 1.5rem;
 }
 
+/* Hint under Updated: says "Tap" on touchscreens, "Click" when there's a mouse */
+.hint-mouse {
+    display: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .hint-touch {
+        display: none;
+    }
+    .hint-mouse {
+        display: inline;
+    }
+}
+
 /* Sensor offline or server unreachable */
 .updated.updated-warning {
     color: var(--warning);
