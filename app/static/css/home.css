@@ -198,7 +198,7 @@ html[data-theme="light"] {
     display: none;
     border: none;
     border-top: 1px solid var(--border);
-    margin-top: 3rem;
+    margin-top: 1.5rem; /* same gap as between the lines above it */
 }
 
 .updated {

@@ -35,7 +35,7 @@
         </title>
         <link rel="icon" href="./images/favicon.ico" />
         <link rel="stylesheet" href="/static/css/shared.css" />
-        <link rel="stylesheet" href="/static/css/home.css" />
+        <link rel="stylesheet" href="/static/css/home.css?v=4" />
         <script>
             (function () {
                 var t = localStorage.getItem("theme");
@@ -101,6 +101,8 @@
                     <div class="aqi-value loading" id="aqi-raw">--</div>
                     <div class="aqi-status" id="aqi-status">Loading...</div>
                     <div class="updated" id="updated">Updated --</div>
+                    <!-- Hint that every reading opens its own charts page -->
+                    <div class="updated">Tap any reading for charts &amp; trends</div>
                     <hr class="updated-rule" />
                 </a>
 
