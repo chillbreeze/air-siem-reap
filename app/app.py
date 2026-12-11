@@ -74,6 +74,12 @@ def contact():
     return send_from_directory('static/contact', 'index.html')
 
 
+@app.route('/notrack/')
+def notrack():
+    """Owner-only page: stops Umami counting visits from this browser (not in the sitemap)."""
+    return send_from_directory('static/notrack', 'index.html')
+
+
 @app.route('/robots.txt')
 def robots():
     """Point crawlers to the sitemap.
