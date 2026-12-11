@@ -218,6 +218,7 @@
                 pm1: {
                     label: "PM 1.0",
                     unit: "µg/m³",
+                    note: "The smallest particles measured, under 1 micrometre across, mostly from smoke and vehicle exhaust. Small enough to reach deep into the lungs.",
                     color: "#a855f7",
                     bucketMinutes: 5,
                     chartType: "pollution",
@@ -225,6 +226,7 @@
                 pm25: {
                     label: "PM 2.5",
                     unit: "µg/m³",
+                    note: "Fine particles under 2.5 micrometres, from smoke, burning, traffic and dust. They reach deep into the lungs; WHO advises keeping the 24-hour average below 15 µg/m³.",
                     color: "#f97316",
                     bucketMinutes: 5,
                     chartType: "pollution",
@@ -232,14 +234,16 @@
                 pm10: {
                     label: "PM 10",
                     unit: "µg/m³",
+                    note: "Larger particles under 10 micrometres, such as dust, pollen and construction debris. They mostly irritate the nose and throat; WHO advises a 24-hour average below 45 µg/m³.",
                     color: "#ef4444",
                     bucketMinutes: 5,
                     chartType: "pollution",
                 },
                 aqi: {
-                    label: "Air Quality Index",
+                    label: "AQI",
                     unit: "",
-                    heroUnit: "AQI", // shown under the big number only, not in the charts
+                    heroUnit: "Air Quality Index", // shown under the big number only, not in the charts
+                    note: "A 0–500 health score worked out from the PM 2.5 and PM 10 readings (US EPA scale). 0–50 is good, 51–100 moderate; above 100 starts to affect sensitive groups.",
                     color: "#22c55e",
                     bucketMinutes: 5,
                     decimals: 0,
