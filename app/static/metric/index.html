@@ -487,6 +487,8 @@
                                 grid: { color: c.grid },
                                 ticks: {
                                     color: c.tick,
+                                    // Step by whole numbers (or yDecimals places), so small ranges like NOx 1–2 don\'t repeat labels
+                                    precision: meta.yDecimals ?? 0,
                                     callback: (val) => `${val.toFixed(meta.yDecimals ?? 0)} ${meta.unit}`,
                                     ...(meta.yStepSize ? { stepSize: meta.yStepSize } : {}),
                                 },
@@ -586,6 +588,8 @@
                                     grid: { color: c.grid },
                                     ticks: {
                                         color: c.tick,
+                                        // Step by whole numbers (or yDecimals places), so small ranges like NOx 1–2 don\'t repeat labels
+                                        precision: meta.yDecimals ?? 0,
                                         callback: (val) => `${val.toFixed(meta.yDecimals ?? 0)} ${meta.unit}`,
                                     },
                                 },
@@ -664,6 +668,8 @@
                                     grid: { color: c.grid },
                                     ticks: {
                                         color: c.tick,
+                                        // Step by whole numbers (or yDecimals places), so small ranges like NOx 1–2 don\'t repeat labels
+                                        precision: meta.yDecimals ?? 0,
                                         callback: (val) => `${val.toFixed(meta.yDecimals ?? 0)} ${meta.unit}`,
                                     },
                                 },
@@ -754,6 +760,8 @@
                                     grid: { color: c.grid },
                                     ticks: {
                                         color: c.tick,
+                                        // Step by whole numbers (or yDecimals places), so small ranges like NOx 1–2 don\'t repeat labels
+                                        precision: meta.yDecimals ?? 0,
                                         callback: (val) => `${val.toFixed(meta.yDecimals ?? 0)} ${meta.unit}`,
                                     },
                                 },
@@ -820,6 +828,8 @@
                                     grid: { color: c.grid },
                                     ticks: {
                                         color: c.tick,
+                                        // Step by whole numbers (or yDecimals places), so small ranges like NOx 1–2 don\'t repeat labels
+                                        precision: meta.yDecimals ?? 0,
                                         callback: (val) => `${val.toFixed(meta.yDecimals ?? 0)} ${meta.unit}`,
                                     },
                                 },
