@@ -38,6 +38,23 @@ nav {
     margin-bottom: 0.5rem;
 }
 
+/* Short explanation under the unit (VOC / NOx pages): small and dim like the Updated line,
+   kept narrow so it doesn't stretch across wide screens */
+.hero-note {
+    font-size: 0.8125rem;
+    font-weight: 300;
+    line-height: 1.5;
+    color: var(--text-dim);
+    max-width: 32rem;
+    margin: 0.75rem auto 0;
+    padding: 0 1rem;
+}
+
+/* On pages with a note, space the number, name and note evenly (0.75rem apart) */
+.hero:has(.hero-note:not([hidden])) .hero-current {
+    margin-bottom: 0.75rem;
+}
+
 .chart-header {
     display: flex;
     justify-content: space-between;

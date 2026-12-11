@@ -17,7 +17,7 @@
         <meta name="twitter:image" content="{{ og_image }}" />
         <link rel="icon" href="/images/favicon.ico" />
         <link rel="stylesheet" href="/static/css/shared.css" />
-        <link rel="stylesheet" href="/static/css/metric.css" />
+        <link rel="stylesheet" href="/static/css/metric.css?v=4" />
         <script>(function(){var t=localStorage.getItem('theme');if(t==='light')document.documentElement.setAttribute('data-theme','light');})();</script>
         <!-- Umami visitor stats (self-hosted, no cookies) -->
         <script defer src="/u/script.js" data-website-id="aba95712-d5c9-4eb6-934f-6c4ba29e49e5"></script>
@@ -48,6 +48,8 @@
                     --
                 </div>
                 <div class="hero-unit" id="metric-unit"></div>
+                <!-- Short plain-English explanation, only for metrics that set "note" below -->
+                <p class="hero-note" id="metric-note" hidden></p>
             </div>
 
             <div class="chart-wrapper">
@@ -282,18 +284,20 @@
                     yStepSize: 1,
                 },
                 voc: {
-                    label: "Volatile Organic Compounds",
+                    label: "VOC",
                     unit: "",
-                    heroUnit: "VOC",
+                    heroUnit: "Volatile Organic Compounds",
+                    note: "Gases from things like vehicle exhaust, smoke, cooking and cleaning products. 100 is typical for this location; higher means more than usual, lower means cleaner air.",
                     color: "#0d9488",
                     bucketMinutes: 5,
                     decimals: 0,
                     chartType: "pollution",
                 },
                 nox: {
-                    label: "Nitrogen Oxides",
+                    label: "NOx",
                     unit: "",
-                    heroUnit: "NOx",
+                    heroUnit: "Nitrogen Oxides",
+                    note: "Gases mostly from burning fuel, such as traffic, generators and open fires. 1 means none detected; higher numbers mean more are present.",
                     color: "#f43f5e",
                     bucketMinutes: 5,
                     decimals: 0,
@@ -328,6 +332,12 @@
             document.getElementById("metric-name").textContent = meta.label;
             // heroUnit (if set) replaces the unit under the big number without touching the charts
             document.getElementById("metric-unit").textContent = meta.heroUnit ?? meta.unit;
+            // Show the explanation line only when this metric has one
+            if (meta.note) {
+                const note = document.getElementById("metric-note");
+                note.textContent = meta.note;
+                note.hidden = false;
+            }
             document.title = `${meta.label} | Siem Reap Air Quality Monitor, Cambodia`;
 
             async function loadCurrent() {
