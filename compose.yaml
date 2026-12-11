@@ -6,6 +6,14 @@ services:
     container_name: aqi-dashboard
     network_mode: host
     restart: unless-stopped
+    user: "1000:1000"
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    read_only: true
+    tmpfs:
+      - /tmp
     working_dir: /app
     volumes:
       - ./app:/app
@@ -16,6 +24,7 @@ services:
       - INFLUX_TOKEN
       - INFLUX_ORG
       - INFLUX_BUCKET
+      - HOME=/tmp  # gunicorn writes its control socket under $HOME
     healthcheck:
       test:
         - CMD-SHELL
@@ -29,6 +38,8 @@ services:
     container_name: nginx
     network_mode: host
     restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
     volumes:
       - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
       - ./app/static:/var/www/static:ro
