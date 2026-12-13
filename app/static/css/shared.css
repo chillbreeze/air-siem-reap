@@ -269,8 +269,9 @@ footer {
    Sky blue, so it isn't confused with the AQI colors (green/yellow/orange/red/purple).
    Pulses for 13 seconds (5 slow pulses of 2.6s), then stays softly lit until the visitor opens News. */
 .nav-news.has-new {
-    color: #7dd3fc;
-    text-shadow: 0 0 6px rgba(56, 189, 248, 0.6);
+    /* The steady glow it keeps after pulsing: only a little softer than the brightest point of a pulse */
+    color: #bae6fd;
+    text-shadow: 0 0 10px rgba(56, 189, 248, 0.9);
     animation: news-pulse 2.6s ease-in-out 5;
 }
 
