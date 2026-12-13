@@ -622,7 +622,7 @@ from(bucket: "{INFLUX_BUCKET}")
 
 
 # ---------------------------------------------------------------------------
-# News: each post is a Markdown file in app/news/, e.g. app/news/sensor-comparison.md
+# Blog: each post is a Markdown file in app/blog/, e.g. app/blog/sensor-comparison.md
 # The file name (without .md) becomes the address: /blog/sensor-comparison/
 # A file starts with a few "key: value" lines, then a blank line, then the post:
 #
@@ -635,9 +635,9 @@ from(bucket: "{INFLUX_BUCKET}")
 # Saving a file is enough to publish it (no restart needed).
 # Add a "draft: yes" line to keep a post off the News list and sitemap while you work on it.
 # A draft can still be opened at its own address (/blog/<file name>/) to preview it.
-# Images go in app/news/images/ (Obsidian can show them while writing) and are served at /blog/images/<file>.
+# Images go in app/blog/images/ (Obsidian can show them while writing) and are served at /blog/images/<file>.
 # ---------------------------------------------------------------------------
-NEWS_DIR = os.path.join(app.root_path, 'news')
+NEWS_DIR = os.path.join(app.root_path, 'blog')
 NEWS_IMAGES_DIR = os.path.join(NEWS_DIR, 'images')
 
 # False while News is hidden: not in the sitemap, and search engines are asked not to index it.
@@ -648,7 +648,7 @@ NEW_POST_DAYS = 21
 
 
 def load_news():
-    """Read every post in app/news/, newest first.
+    """Read every post in app/blog/, newest first.
     Files are re-read on each request, so edits show up right away (there are only a few)."""
     posts = []
     if not os.path.isdir(NEWS_DIR):
@@ -756,13 +756,13 @@ def news_recent():
 
 @app.route('/blog/images/<path:filename>')
 def news_image(filename):
-    """Images for news posts, from app/news/images/."""
+    """Images for news posts, from app/blog/images/."""
     return send_from_directory(NEWS_IMAGES_DIR, filename)
 
 
 @app.route('/blog/<slug>/')
 def news_post(slug):
-    """Show one blog post. Only names of real files in app/news/ match, anything else is a 404."""
+    """Show one blog post. Only names of real files in app/blog/ match, anything else is a 404."""
     for post in load_news():
         if post['slug'] == slug:
             return render_news(post=post)
