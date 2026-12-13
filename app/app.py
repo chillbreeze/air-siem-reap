@@ -107,11 +107,11 @@ def sitemap():
             continue  # page exists but has no data source (e.g. PM10), so don't list it
         pages.append((f'/metric/{key}/', 'hourly', '0.8'))
     if NEWS_PUBLIC:
-        pages.append(('/news/', 'weekly', '0.6'))
+        pages.append(('/blog/', 'weekly', '0.6'))
         for post in load_news():
             if post['draft']:
                 continue
-            pages.append((f"/news/{post['slug']}/", 'monthly', '0.5'))
+            pages.append((f"/blog/{post['slug']}/", 'monthly', '0.5'))
 
     urls = ''
     for path, freq, priority in pages:
@@ -623,7 +623,7 @@ from(bucket: "{INFLUX_BUCKET}")
 
 # ---------------------------------------------------------------------------
 # News: each post is a Markdown file in app/news/, e.g. app/news/sensor-comparison.md
-# The file name (without .md) becomes the address: /news/sensor-comparison/
+# The file name (without .md) becomes the address: /blog/sensor-comparison/
 # A file starts with a few "key: value" lines, then a blank line, then the post:
 #
 #   title: Comparing two sensors side by side
@@ -634,8 +634,8 @@ from(bucket: "{INFLUX_BUCKET}")
 #
 # Saving a file is enough to publish it (no restart needed).
 # Add a "draft: yes" line to keep a post off the News list and sitemap while you work on it.
-# A draft can still be opened at its own address (/news/<file name>/) to preview it.
-# Images go in app/news/images/ (Obsidian can show them while writing) and are served at /news/images/<file>.
+# A draft can still be opened at its own address (/blog/<file name>/) to preview it.
+# Images go in app/news/images/ (Obsidian can show them while writing) and are served at /blog/images/<file>.
 # ---------------------------------------------------------------------------
 NEWS_DIR = os.path.join(app.root_path, 'news')
 NEWS_IMAGES_DIR = os.path.join(NEWS_DIR, 'images')
@@ -687,22 +687,22 @@ def load_news():
 
 
 def fix_image_links(body):
-    """Point the image links Obsidian writes at /news/images/ so they work on the site too:
-      ![[chart.png]]  or  ![[chart.png|caption]]   ->  ![caption](/news/images/chart.png)
-      ![caption](images/chart.png)  or  (chart.png) ->  ![caption](/news/images/chart.png)
+    """Point the image links Obsidian writes at /blog/images/ so they work on the site too:
+      ![[chart.png]]  or  ![[chart.png|caption]]   ->  ![caption](/blog/images/chart.png)
+      ![caption](images/chart.png)  or  (chart.png) ->  ![caption](/blog/images/chart.png)
     Links that are already full addresses (starting with / or http) are left alone."""
     def wiki_image(match):
         name, _, alt = match.group(1).partition('|')
         if alt.strip().isdigit():
             alt = ''  # ![[chart.png|400]] is Obsidian's way of setting a width, not a caption
         name = os.path.basename(name.strip())
-        return f'![{alt.strip()}](/news/images/{quote(name)})'
+        return f'![{alt.strip()}](/blog/images/{quote(name)})'
 
     def md_image(match):
         alt, target = match.group(1), match.group(2)
         if target.startswith(('/', 'http://', 'https://')):
             return match.group(0)
-        return f'![{alt}](/news/images/{os.path.basename(target)})'
+        return f'![{alt}](/blog/images/{os.path.basename(target)})'
 
     body = re.sub(r'!\[\[([^\]]+)\]\]', wiki_image, body)
     return re.sub(r'!\[([^\]]*)\]\(([^)\s]+)\)', md_image, body)
@@ -716,13 +716,13 @@ def render_news(post=None, posts=None):
     if post:
         title = post['title']
         description = post['summary'] or post['title']
-        url = f"{BASE_URL}/news/{post['slug']}/"
+        url = f"{BASE_URL}/blog/{post['slug']}/"
         # 'extra' adds tables and fenced code blocks to plain Markdown
         body_html = markdown.markdown(fix_image_links(post['body']), extensions=['extra'])
     else:
         title = 'News'
         description = 'News and findings from the Siem Reap air quality monitor.'
-        url = f"{BASE_URL}/news/"
+        url = f"{BASE_URL}/blog/"
         body_html = None
     return render_template_string(
         template_str,
@@ -736,7 +736,7 @@ def render_news(post=None, posts=None):
     )
 
 
-@app.route('/news/')
+@app.route('/blog/')
 def news_list():
     """List all news posts, newest first."""
     published = [p for p in load_news() if not p['draft']]
@@ -754,19 +754,26 @@ def news_recent():
     return jsonify({'posts': recent})
 
 
-@app.route('/news/images/<path:filename>')
+@app.route('/blog/images/<path:filename>')
 def news_image(filename):
     """Images for news posts, from app/news/images/."""
     return send_from_directory(NEWS_IMAGES_DIR, filename)
 
 
-@app.route('/news/<slug>/')
+@app.route('/blog/<slug>/')
 def news_post(slug):
-    """Show one news post. Only names of real files in app/news/ match, anything else is a 404."""
+    """Show one blog post. Only names of real files in app/news/ match, anything else is a 404."""
     for post in load_news():
         if post['slug'] == slug:
             return render_news(post=post)
     abort(404)
+
+
+# The blog used to live at /news/. Send old links to the same page under /blog/.
+@app.route('/news/')
+@app.route('/news/<path:rest>')
+def old_news_redirect(rest=''):
+    return redirect('/blog/' + quote(rest), code=301)
 
 
 @app.route('/api/health')

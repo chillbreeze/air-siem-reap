@@ -19,7 +19,7 @@
         <link rel="icon" href="/images/favicon.ico" />
         <link rel="stylesheet" href="/static/css/shared.css?v=6" />
         <link rel="stylesheet" href="/static/css/news.css?v=10" />
-        <script defer src="/static/js/news.js?v=2"></script>
+        <script defer src="/static/js/news.js?v=3"></script>
         <script>
             (function () {
                 var t = localStorage.getItem("theme");
@@ -41,7 +41,7 @@
             </header>
             <nav>
                 <a href="/" class="nav-link">Home</a>
-                <a href="/news/" class="nav-link nav-news" aria-current="page">Blog<span class="news-badge" hidden></span></a>
+                <a href="/blog/" class="nav-link nav-news" aria-current="page">Blog<span class="news-badge" hidden></span></a>
                 <a href="/faq/" class="nav-link">FAQ</a>
                 <button
                     class="theme-toggle"
@@ -81,7 +81,7 @@
 {% if post %}
             <!-- A single post -->
             <article class="news-post">
-                <a href="/news/" class="news-back">&larr; All news</a>
+                <a href="/blog/" class="news-back">&larr; All posts</a>
                 {% if post.draft %}
                 <p class="news-draft">Draft: only people with this link can see it. Remove the "draft: yes" line to publish.</p>
                 {% endif %}
@@ -100,7 +100,7 @@
             <ul class="news-list">
                 {% for p in posts %}
                 <li>
-                    <a href="/news/{{ p.slug }}/" class="news-item" data-slug="{{ p.slug }}">
+                    <a href="/blog/{{ p.slug }}/" class="news-item" data-slug="{{ p.slug }}">
                         <time class="news-date" datetime="{{ p.date.strftime('%Y-%m-%d') }}">{{ p.date_text }}</time>
                         <span class="news-item-title">{{ p.title }}</span>
                         {% if p.summary %}<span class="news-item-summary">{{ p.summary }}</span>{% endif %}
