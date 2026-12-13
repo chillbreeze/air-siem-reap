@@ -1,0 +1,221 @@
+/* News list and post pages (template: app/static/news/index.html) */
+
+/* ---- List page ---- */
+.news-hero {
+    margin: 2rem 0 2.5rem;
+    text-align: center;
+}
+
+.news-hero-title {
+    font-family: "Space Mono", monospace;
+    font-size: clamp(1.5rem, 4vw, 2.5rem);
+    font-weight: 700;
+    line-height: 1.1;
+    color: var(--text);
+}
+
+.news-list {
+    list-style: none;
+    padding: 0;
+    margin: 0 0 3rem;
+    display: grid;
+    gap: 1px;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    overflow: hidden;
+}
+
+/* Each post is one clickable card */
+.news-item {
+    display: grid;
+    gap: 0.35rem;
+    padding: 1.1rem 1.25rem;
+    background: var(--card-bg);
+    color: inherit;
+    text-decoration: none;
+    transition: background 0.15s;
+}
+
+.news-item:hover {
+    background: var(--hover-bg);
+}
+
+.news-item-title {
+    font-size: 1.05rem;
+    font-weight: 500;
+    color: var(--text);
+}
+
+.news-item-summary {
+    font-size: 0.9rem;
+    color: var(--text-dim);
+    line-height: 1.6;
+}
+
+.news-date {
+    font-family: "Space Mono", monospace;
+    font-size: 0.72rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+}
+
+.news-empty {
+    text-align: center;
+    color: var(--text-dim);
+    margin: 3rem 0;
+}
+
+/* ---- Single post page ---- */
+.news-post {
+    margin: 2rem 0 3rem;
+}
+
+.news-back {
+    display: inline-block;
+    font-size: 0.8rem;
+    color: var(--text-dim);
+    text-decoration: none;
+    margin-bottom: 1.5rem;
+}
+
+.news-back:hover {
+    color: var(--text);
+}
+
+.news-post-title {
+    font-family: "Space Mono", monospace;
+    font-size: clamp(1.3rem, 3.5vw, 2rem);
+    font-weight: 700;
+    line-height: 1.2;
+    color: var(--text);
+    margin: 0 0 0.5rem;
+}
+
+.news-post .news-date {
+    display: block;
+    padding-bottom: 1.25rem;
+    margin-bottom: 1.5rem;
+    border-bottom: 1px solid var(--border);
+}
+
+/* The post text itself (HTML made from the Markdown file) */
+.news-body {
+    color: var(--text-dim);
+    font-size: 0.95rem;
+    line-height: 1.75;
+    max-width: 68ch;
+}
+
+.news-body p,
+.news-body ul,
+.news-body ol,
+.news-body blockquote,
+.news-body table,
+.news-body pre {
+    margin: 0 0 1.1rem;
+}
+
+.news-body h2,
+.news-body h3 {
+    color: var(--text);
+    font-weight: 500;
+    line-height: 1.3;
+    margin: 2rem 0 0.75rem;
+}
+
+.news-body h2 {
+    font-size: 1.15rem;
+}
+
+.news-body h3 {
+    font-size: 1rem;
+}
+
+.news-body strong {
+    color: var(--text);
+}
+
+.news-body a {
+    color: var(--text-dim);
+    text-decoration: underline;
+    text-decoration-color: var(--border);
+    text-underline-offset: 3px;
+}
+
+.news-body a:hover {
+    text-decoration-color: var(--text-dim);
+}
+
+/* Screenshots (e.g. Grafana charts) fill the column width */
+.news-body img {
+    display: block;
+    max-width: 100%;
+    height: auto;
+    border-radius: 3px;
+    margin: 1.5rem 0;
+}
+
+.news-body blockquote {
+    padding-left: 1rem;
+    border-left: 2px solid var(--border);
+}
+
+.news-body code {
+    font-family: "Space Mono", monospace;
+    font-size: 0.85em;
+    background: var(--card-bg);
+    padding: 0.1em 0.35em;
+    border-radius: 3px;
+}
+
+.news-body pre {
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 1rem;
+    overflow-x: auto;
+}
+
+.news-body pre code {
+    padding: 0;
+    background: none;
+}
+
+/* Tables scroll sideways on small phones instead of squashing */
+.news-body table {
+    display: block;
+    overflow-x: auto;
+    border-collapse: collapse;
+    font-size: 0.88rem;
+}
+
+.news-body th,
+.news-body td {
+    padding: 0.45rem 0.75rem;
+    border: 1px solid var(--border);
+    text-align: left;
+}
+
+.news-body th {
+    color: var(--text);
+    font-weight: 500;
+    background: var(--card-bg);
+}
+
+.news-body hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 2rem 0;
+}
+
+
+/* Note shown at the top of a post that has "draft: yes" (only seen when previewing) */
+.news-draft {
+    font-size: 0.8rem;
+    color: var(--text-dim);
+    border: 1px dashed var(--border);
+    border-radius: 4px;
+    padding: 0.6rem 0.9rem;
+    margin: 0 0 1.5rem;
+}

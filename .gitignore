@@ -31,3 +31,6 @@ Thumbs.db
 
 # Secrets files
 secrets.yaml
+
+# Obsidian settings for the News vault (app/news)
+.obsidian/

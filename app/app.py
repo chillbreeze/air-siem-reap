@@ -5,10 +5,13 @@ Reads sensor data from InfluxDB and serves the dashboard pages and JSON API.
 """
 
 import os
+import re
 import time
+from urllib.parse import quote
 from datetime import datetime
 from flask import Flask, abort, jsonify, request, send_from_directory, render_template_string
 from influxdb_client import InfluxDBClient
+import markdown
 
 app = Flask(__name__, static_folder='static')
 
@@ -103,6 +106,12 @@ def sitemap():
         if key not in INFLUX_ENTITIES:
             continue  # page exists but has no data source (e.g. PM10), so don't list it
         pages.append((f'/metric/{key}/', 'hourly', '0.8'))
+    if NEWS_PUBLIC:
+        pages.append(('/news/', 'weekly', '0.6'))
+        for post in load_news():
+            if post['draft']:
+                continue
+            pages.append((f"/news/{post['slug']}/", 'monthly', '0.5'))
 
     urls = ''
     for path, freq, priority in pages:
@@ -610,6 +619,141 @@ from(bucket: "{INFLUX_BUCKET}")
     except Exception as e:
         app.logger.error(f'InfluxDB error for {entity_key}: {e}')
         return jsonify({'error': 'Failed to fetch min/max'}), 500
+
+
+# ---------------------------------------------------------------------------
+# News: each post is a Markdown file in app/news/, e.g. app/news/sensor-comparison.md
+# The file name (without .md) becomes the address: /news/sensor-comparison/
+# A file starts with a few "key: value" lines, then a blank line, then the post:
+#
+#   title: Comparing two sensors side by side
+#   date: 2026-12-13
+#   summary: One line shown on the News list and in link previews.
+#
+#   The post text, written in Markdown...
+#
+# Saving a file is enough to publish it (no restart needed).
+# Add a "draft: yes" line to keep a post off the News list and sitemap while you work on it.
+# A draft can still be opened at its own address (/news/<file name>/) to preview it.
+# Images go in app/news/images/ (Obsidian can show them while writing) and are served at /news/images/<file>.
+# ---------------------------------------------------------------------------
+NEWS_DIR = os.path.join(app.root_path, 'news')
+NEWS_IMAGES_DIR = os.path.join(NEWS_DIR, 'images')
+
+# False while News is hidden: no nav link, not in the sitemap, and search engines are asked not to index it.
+# Flip to True when it's ready for everyone (and add the nav links).
+NEWS_PUBLIC = False
+
+
+def load_news():
+    """Read every post in app/news/, newest first.
+    Files are re-read on each request, so edits show up right away (there are only a few)."""
+    posts = []
+    if not os.path.isdir(NEWS_DIR):
+        return posts
+    for filename in os.listdir(NEWS_DIR):
+        if not filename.endswith('.md'):
+            continue
+        # utf-8-sig and the \r\n replace handle files saved by Windows editors
+        with open(os.path.join(NEWS_DIR, filename), encoding='utf-8-sig') as f:
+            text = f.read().replace('\r\n', '\n')
+        # Split the "key: value" lines from the post body at the first blank line
+        header, _, body = text.partition('\n\n')
+        info = {}
+        for line in header.splitlines():
+            key, _, value = line.partition(':')
+            info[key.strip().lower()] = value.strip()
+        try:
+            date = datetime.strptime(info.get('date', ''), '%Y-%m-%d')
+        except ValueError:
+            app.logger.warning(f'News post {filename} skipped: needs a "date: YYYY-MM-DD" line')
+            continue
+        if not info.get('title'):
+            app.logger.warning(f'News post {filename} skipped: needs a "title:" line')
+            continue
+        posts.append({
+            'slug': filename[:-3],
+            'title': info['title'],
+            'summary': info.get('summary', ''),
+            'date': date,
+            'date_text': f"{date.day} {date:%B %Y}",  # e.g. 13 December 2026
+            'body': body,
+            'draft': info.get('draft', '').lower() in ('yes', 'true'),
+        })
+    posts.sort(key=lambda p: p['date'], reverse=True)
+    return posts
+
+
+def fix_image_links(body):
+    """Point the image links Obsidian writes at /news/images/ so they work on the site too:
+      ![[chart.png]]  or  ![[chart.png|caption]]   ->  ![caption](/news/images/chart.png)
+      ![caption](images/chart.png)  or  (chart.png) ->  ![caption](/news/images/chart.png)
+    Links that are already full addresses (starting with / or http) are left alone."""
+    def wiki_image(match):
+        name, _, alt = match.group(1).partition('|')
+        if alt.strip().isdigit():
+            alt = ''  # ![[chart.png|400]] is Obsidian's way of setting a width, not a caption
+        name = os.path.basename(name.strip())
+        return f'![{alt.strip()}](/news/images/{quote(name)})'
+
+    def md_image(match):
+        alt, target = match.group(1), match.group(2)
+        if target.startswith(('/', 'http://', 'https://')):
+            return match.group(0)
+        return f'![{alt}](/news/images/{os.path.basename(target)})'
+
+    body = re.sub(r'!\[\[([^\]]+)\]\]', wiki_image, body)
+    return re.sub(r'!\[([^\]]*)\]\(([^)\s]+)\)', md_image, body)
+
+
+def render_news(post=None, posts=None):
+    """Fill in app/static/news/index.html, which shows either the list of posts or a single post."""
+    template_path = os.path.join(app.root_path, 'static', 'news', 'index.html')
+    with open(template_path) as f:
+        template_str = f.read()
+    if post:
+        title = post['title']
+        description = post['summary'] or post['title']
+        url = f"{BASE_URL}/news/{post['slug']}/"
+        # 'extra' adds tables and fenced code blocks to plain Markdown
+        body_html = markdown.markdown(fix_image_links(post['body']), extensions=['extra'])
+    else:
+        title = 'News'
+        description = 'News and findings from the Siem Reap air quality monitor.'
+        url = f"{BASE_URL}/news/"
+        body_html = None
+    return render_template_string(
+        template_str,
+        page_title=f"{title} | Siem Reap Air Quality Monitor, Cambodia",
+        og_description=description,
+        og_url=url,
+        news_public=NEWS_PUBLIC,
+        post=post,
+        posts=posts,
+        body_html=body_html,
+    )
+
+
+@app.route('/news/')
+def news_list():
+    """List all news posts, newest first."""
+    published = [p for p in load_news() if not p['draft']]
+    return render_news(posts=published)
+
+
+@app.route('/news/images/<path:filename>')
+def news_image(filename):
+    """Images for news posts, from app/news/images/."""
+    return send_from_directory(NEWS_IMAGES_DIR, filename)
+
+
+@app.route('/news/<slug>/')
+def news_post(slug):
+    """Show one news post. Only names of real files in app/news/ match, anything else is a 404."""
+    for post in load_news():
+        if post['slug'] == slug:
+            return render_news(post=post)
+    abort(404)
 
 
 @app.route('/api/health')
