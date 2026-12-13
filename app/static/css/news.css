@@ -230,3 +230,47 @@
 html[data-theme="light"] .news-new-tag {
     color: #0369a1;
 }
+
+/* ---- Make it obvious that a post card opens the full article ---- */
+/* "Read the full post →" line at the bottom of each card */
+.news-read-more {
+    margin-top: 0.35rem;
+    font-size: 0.8rem;
+    color: var(--text);
+    letter-spacing: 0.03em;
+}
+
+.news-item:hover .news-read-more {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+/* Chevron on the right, the same as the tappable cards on the home page */
+.news-item {
+    position: relative;
+    padding-right: 2.75rem;
+}
+
+.news-item::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    right: 1.25rem;
+    width: 6px;
+    height: 6px;
+    border-top: 2px solid #555555;
+    border-right: 2px solid #555555;
+    transform: translateY(-50%) rotate(45deg);
+    transition:
+        border-color 0.2s,
+        transform 0.2s;
+}
+
+html[data-theme="light"] .news-item::after {
+    border-color: #b5b5b5;
+}
+
+.news-item:hover::after {
+    border-color: var(--text);
+    transform: translate(2px, -50%) rotate(45deg);
+}
