@@ -193,7 +193,7 @@ METRIC_META = {
     'nox':         {'label': 'NOx Index',    'description': 'Live NOx Index readings for Siem Reap, Cambodia, updated every minute, with 24-hour charts and historical trends.'},
 }
 
-BASE_URL = 'https://air.siemreap.cloud'
+BASE_URL = 'https://siemreap.cloud'
 
 def _metric_comparison(entity_key):
     """Period-over-period averages for any metric (cached for an hour).
