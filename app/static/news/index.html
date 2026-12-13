@@ -41,7 +41,7 @@
             </header>
             <nav>
                 <a href="/" class="nav-link">Home</a>
-                <a href="/news/" class="nav-link nav-news" aria-current="page">News<span class="news-badge" hidden></span></a>
+                <a href="/news/" class="nav-link nav-news" aria-current="page">Blog<span class="news-badge" hidden></span></a>
                 <a href="/faq/" class="nav-link">FAQ</a>
                 <button
                     class="theme-toggle"
@@ -94,7 +94,7 @@
 {% else %}
             <!-- The list of posts, newest first -->
             <div class="news-hero">
-                <div class="news-hero-title">News</div>
+                <div class="news-hero-title">Blog</div>
             </div>
             {% if posts %}
             <ul class="news-list">
@@ -104,7 +104,7 @@
                         <time class="news-date" datetime="{{ p.date.strftime('%Y-%m-%d') }}">{{ p.date_text }}</time>
                         <span class="news-item-title">{{ p.title }}</span>
                         {% if p.summary %}<span class="news-item-summary">{{ p.summary }}</span>{% endif %}
-                        <span class="news-read-more">Read the full article &rarr;</span>
+                        <span class="news-read-more">Read the full post &rarr;</span>
                     </a>
                 </li>
                 {% endfor %}
