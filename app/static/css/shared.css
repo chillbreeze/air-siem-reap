@@ -267,11 +267,11 @@ footer {
 
 /* ---- "New post" glow on the NEWS link (set by static/js/news.js) ----
    Sky blue, so it isn't confused with the AQI colors (green/yellow/orange/red/purple).
-   Pulses a few times, then stays softly lit until the visitor opens News. */
+   Pulses for 13 seconds (5 slow pulses of 2.6s), then stays softly lit until the visitor opens News. */
 .nav-news.has-new {
     color: #7dd3fc;
     text-shadow: 0 0 6px rgba(56, 189, 248, 0.6);
-    animation: news-pulse 1.6s ease-in-out 4;
+    animation: news-pulse 2.6s ease-in-out 5;
 }
 
 @keyframes news-pulse {
