@@ -19,7 +19,8 @@
         <link rel="icon" href="/images/favicon.ico" />
         <link rel="stylesheet" href="/static/css/shared.css?v=6">
         <script defer src="/static/js/news.js?v=2"></script>
-        <link rel="stylesheet" href="/static/css/faq.css?v=4">
+        <link rel="stylesheet" href="/static/css/faq.css?v=5">
+        <link rel="stylesheet" href="/static/css/about.css?v=4">
         <script>(function(){var t=localStorage.getItem('theme');if(t==='light')document.documentElement.setAttribute('data-theme','light');})();</script>
         <!-- Umami visitor stats (self-hosted, no cookies) -->
         <script defer src="/u/script.js" data-website-id="aba95712-d5c9-4eb6-934f-6c4ba29e49e5"></script>
@@ -34,7 +35,6 @@
                 <a href="/" class="nav-link">Home</a>
                 <a href="/news/" class="nav-link nav-news">News<span class="news-badge" hidden></span></a>
                 <a href="/faq/" class="nav-link" aria-current="page">FAQ</a>
-                <a href="/about/" class="nav-link">About</a>
                 <button class="theme-toggle" id="theme-toggle" aria-label="Toggle theme" type="button">
                     <svg class="icon-sun" viewBox="0 0 24 24" width="16" height="16"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
                     <svg class="icon-moon" viewBox="0 0 24 24" width="16" height="16"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
@@ -43,53 +43,61 @@
 
             <div class="hero">
                 <div class="hero-title">FAQ</div>
-                <div class="hero-label">Frequently Asked Questions</div>
+                <div class="hero-label">About this project &amp; frequently asked questions</div>
             </div>
 
             <div class="toc">
                 <div class="toc-title">Contents</div>
                 <ol>
+                    <li><a href="#why">Why does this site exist?</a></li>
                     <li><a href="#what-is-aqi">What is AQI?</a></li>
-                    <li>
-                        <a href="#aqi-levels">What do the AQI levels mean?</a>
-                    </li>
-                    <li>
-                        <a href="#particulate-matter"
-                            >What is PM2.5, PM1.0, and PM10?</a
-                        >
-                    </li>
-                    <li>
-                        <a href="#sensor-location"
-                            >Where is the sensor located?</a
-                        >
-                    </li>
-                    <li>
-                        <a href="#sensor-hardware"
-                            >What sensor hardware is used?</a
-                        >
-                    </li>
-                    <li>
-                        <a href="#update-frequency"
-                            >How often does the data update?</a
-                        >
-                    </li>
-                    <li>
-                        <a href="#aqi-calculation"
-                            >How is the AQI calculated?</a
-                        >
-                    </li>
-                    <li>
-                        <a href="#aqi-spikes"
-                            >Why does the AQI sometimes spike suddenly?</a
-                        >
-                    </li>
-                    <li>
-                        <a href="#source-code">Is the source code available?</a>
-                    </li>
+                    <li><a href="#aqi-levels">What do the AQI levels mean?</a></li>
+                    <li><a href="#particulate-matter">What is PM2.5, PM1.0, and PM10?</a></li>
+                    <li><a href="#sensor-location">Where is the sensor located?</a></li>
+                    <li><a href="#sensor-hardware">What sensor hardware is used?</a></li>
+                    <li><a href="#the-build">How was the sensor built?</a></li>
+                    <li><a href="#update-frequency">How often does the data update?</a></li>
+                    <li><a href="#aqi-calculation">How is the AQI calculated?</a></li>
+                    <li><a href="#aqi-spikes">Why does the AQI sometimes spike suddenly?</a></li>
+                    <li><a href="#data-path">How does the data get from the sensor to this site?</a></li>
+                    <li><a href="#source-code">Is the source code available?</a></li>
                 </ol>
             </div>
 
             <div class="faq-list">
+                <!-- From About: "Why This Exists" -->
+                <div class="faq-item" id="why">
+                    <div class="faq-question">Why does this site exist?</div>
+                    <div class="faq-answer">
+                        <p>
+                            Air pollution is one of the most significant and
+                            underreported environmental health risks in Southeast
+                            Asia. In Siem Reap, Cambodia, fine particulate matter
+                            from vehicle exhaust, biomass burning, and seasonal
+                            agricultural fires regularly pushes air quality into
+                            ranges that carry serious health consequences — yet
+                            publicly available, hyperlocal data is virtually
+                            non-existent.
+                        </p>
+                        <p>
+                            This project exists to change that, one sensor at a
+                            time. By placing a research-grade particle counter
+                            outdoors and sharing its readings openly on the web, I
+                            give residents, visitors, and researchers a reliable,
+                            real-time picture of the air they are breathing. No
+                            paywalls, no accounts, no lag — just accurate local
+                            data, continuously updated.
+                        </p>
+                        <p>
+                            The goal is simple: make the invisible visible. Whether
+                            you are a parent deciding whether to let your children
+                            play outside, a cyclist planning a morning route, or a
+                            public-health researcher studying regional air quality
+                            trends, this dashboard is built for you.
+                        </p>
+                    </div>
+                </div>
+
                 <div class="faq-item" id="what-is-aqi">
                     <div class="faq-question">What is AQI?</div>
                     <div class="faq-answer">
@@ -178,37 +186,135 @@
                     </div>
                 </div>
 
+                <!-- FAQ answer merged with About's "Sensor" and "Hardware" -->
                 <div class="faq-item" id="sensor-hardware">
-                    <div class="faq-question">
-                        What sensor hardware is used?
-                    </div>
+                    <div class="faq-question">What sensor hardware is used?</div>
                     <div class="faq-answer">
-                        The outdoor sensor is a Sensirion SEN55, which measures
-                        PM1.0, PM2.5, PM4.0, PM10, temperature, and humidity. It
-                        is connected to an ESP32 C3 Mini microcontroller running
-                        ESPHome and reports to Home Assistant over Wi-Fi.
+                        <p>
+                            The outdoor sensor is a <strong>Sensirion SEN55</strong>,
+                            which measures PM1.0, PM2.5, PM4.0, PM10, temperature,
+                            and humidity using laser-scattering optical particle
+                            counting. The SEN55 is a calibrated, industrial-grade
+                            sensor used in academic and commercial air-quality
+                            networks worldwide.
+                        </p>
+                        <p>
+                            It is wired to a <strong>Seeed Studio XIAO ESP32-C3</strong>
+                            microcontroller running <strong>ESPHome</strong>, which
+                            reads the SEN55 every 60 seconds and sends the
+                            measurements over Wi-Fi to a local
+                            <strong>Home Assistant</strong> instance.
+                        </p>
                     </div>
                 </div>
 
+                <!-- From About: "The Build", with its parts list and photos -->
+                <div class="faq-item" id="the-build">
+                    <div class="faq-question">How was the sensor built?</div>
+                    <div class="faq-answer">
+                        <p>
+                            The outdoor sensor unit is built from off-the-shelf
+                            components and a 3D-printed enclosure.
+                        </p>
+                        <ul class="method-list method-list--build">
+                            <li class="method-item">
+                                <span class="method-label">Microcontroller</span>
+                                <span class="method-value">Seeed Studio XIAO ESP32-C3</span>
+                            </li>
+                            <li class="method-item">
+                                <span class="method-label">Sensor</span>
+                                <span class="method-value">Sensirion SEN55-SDN-T — PM1.0, PM2.5, PM4.0, PM10, temperature, humidity</span>
+                            </li>
+                            <li class="method-item">
+                                <span class="method-label">Enclosure</span>
+                                <span class="method-value">3D-printed SEN55 case designed by
+                                    <a href="https://makerworld.com/en/models/893126-sen55-air-quality-sensor-case?from=search#profileId-850164" target="_blank">Syvel Engineering</a>
+                                    and 3D printed by
+                                    <a href="https://www.facebook.com/3D.PRINT.Cambodia69/" target="_blank">3D Print Cambodia</a></span>
+                            </li>
+                            <li class="method-item">
+                                <span class="method-label">Antenna</span>
+                                <span class="method-value">External 2.4GHz Wi-Fi antenna via U.FL connector</span>
+                            </li>
+                        </ul>
+                        <p style="margin-top: 1.5rem">
+                            The enclosure was printed by 3D Print Cambodia in Phnom
+                            Penh, who were able to ship to Siem Reap at a very
+                            reasonable price.
+                        </p>
+                        <p>
+                            The case was originally designed for an ESP8266 dev
+                            board, so the XIAO ESP32-C3 — being much smaller —
+                            needed a small dab of hot glue to stay in place. The
+                            SEN55 fits snugly in the left chamber, with the ESP32-C3
+                            and antenna cable routed into the right side. A hole was
+                            punched through the top of the case using the awl on a
+                            Swiss Army knife to pass the antenna cable through. The
+                            finished unit is mounted to the wall outdoors with blue
+                            sticky tack.
+                        </p>
+                        <div class="build-photos">
+                            <div class="build-photo">
+                                <img
+                                    src="/images/build/project_1.jpg"
+                                    alt="Seeed Studio XIAO ESP32-C3"
+                                />
+                                <div class="build-photo-caption">
+                                    Seeed Studio XIAO ESP32-C3
+                                </div>
+                            </div>
+                            <div class="build-photo">
+                                <img
+                                    src="/images/build/project_2.jpg"
+                                    alt="Punching the antenna hole with a Swiss Army knife awl"
+                                />
+                                <div class="build-photo-caption">
+                                    Punching the antenna hole with a Swiss Army knife
+                                    awl
+                                </div>
+                            </div>
+                            <div class="build-photo">
+                                <img
+                                    src="/images/build/project_3.jpg"
+                                    alt="SEN55, ESP32-C3, and antenna inside the case"
+                                />
+                                <div class="build-photo-caption">
+                                    SEN55, ESP32-C3, and antenna inside the case
+                                </div>
+                            </div>
+                            <div class="build-photo">
+                                <img
+                                    src="/images/build/project_4.jpg"
+                                    alt="Finished unit mounted outdoors"
+                                />
+                                <div class="build-photo-caption">
+                                    Finished unit mounted outdoors
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- FAQ answer, with the page's real 30-second check added -->
                 <div class="faq-item" id="update-frequency">
-                    <div class="faq-question">
-                        How often does the data update?
-                    </div>
+                    <div class="faq-question">How often does the data update?</div>
                     <div class="faq-answer">
-                        The live readings on the main page refresh every 60
-                        seconds. The 24-hour history graphs display data
-                        averaged into 5-minute intervals.
+                        The sensor sends a new reading every 60 seconds, and the
+                        main page checks for new readings every 30 seconds. The
+                        24-hour history graphs display data averaged into
+                        5-minute intervals.
                     </div>
                 </div>
 
+                <!-- FAQ answer merged with About's "AQI Calculation" -->
                 <div class="faq-item" id="aqi-calculation">
                     <div class="faq-question">How is the AQI calculated?</div>
                     <div class="faq-answer">
-                        AQI is derived from the PM2.5 reading using the US EPA
-                        formula. A correction factor is also applied to account
-                        for humidity, which can cause optical particle counters
-                        to overestimate PM2.5 concentrations in humid conditions
-                        which is very common in Cambodia.
+                        AQI is derived from the PM2.5 reading using the
+                        <strong>US EPA NowCast formula</strong>. A humidity
+                        correction factor is applied first, because optical
+                        particle counters overestimate PM2.5 concentrations in
+                        humid conditions, which are very common in Cambodia.
                     </div>
                 </div>
 
@@ -224,17 +330,34 @@
                     </div>
                 </div>
 
-                <div class="faq-item" id="source-code">
-                    <div class="faq-question">
-                        Is the source code available?
-                    </div>
+                <!-- From About: "Storage" and "Visualisation" -->
+                <div class="faq-item" id="data-path">
+                    <div class="faq-question">How does the data get from the sensor to this site?</div>
                     <div class="faq-answer">
-                        Yes, the project is open source and available on
-                        <a
-                            href="https://github.com/chillbreeze/air-siem-reap"
-                            target="_blank"
-                            >GitHub</a
-                        >.
+                        <p>
+                            Every reading flows from Home Assistant into a local
+                            <strong>InfluxDB</strong> time-series database, which
+                            keeps the full history for the 24-hour charts, 7-day
+                            trends, and year-long heatmaps.
+                        </p>
+                        <p>
+                            A lightweight <strong>Flask</strong> backend reads from
+                            InfluxDB and serves the pages. The site itself is plain
+                            HTML, CSS, and JavaScript, with charts drawn by
+                            <strong>Chart.js</strong>.
+                        </p>
+                    </div>
+                </div>
+
+                <!-- FAQ answer merged with About's "Open Source" -->
+                <div class="faq-item" id="source-code">
+                    <div class="faq-question">Is the source code available?</div>
+                    <div class="faq-answer">
+                        Yes. The complete source code — sensor firmware, backend,
+                        and website — is open source and available on
+                        <a href="https://github.com/chillbreeze/air-siem-reap" target="_blank">GitHub</a>.
+                        Anyone can inspect the calculations, fork the project, or
+                        build their own monitoring station.
                     </div>
                 </div>
             </div>

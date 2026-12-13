@@ -9,7 +9,7 @@ import re
 import time
 from urllib.parse import quote
 from datetime import datetime
-from flask import Flask, abort, jsonify, request, send_from_directory, render_template_string
+from flask import Flask, abort, jsonify, redirect, request, send_from_directory, render_template_string
 from influxdb_client import InfluxDBClient
 import markdown
 
@@ -67,8 +67,9 @@ def faq():
 
 @app.route('/about/')
 def about():
-    """Serve the About page."""
-    return send_from_directory('static/about', 'index.html')
+    """The About page was merged into the FAQ: send old links and search results there.
+    301 = moved for good, so search engines update their links too."""
+    return redirect('/faq/', code=301)
 
 
 @app.route('/contact/')
@@ -100,7 +101,6 @@ def sitemap():
     pages = [
         ('/', 'hourly', '1.0'),
         ('/faq/', 'monthly', '0.7'),
-        ('/about/', 'monthly', '0.6'),
     ]
     for key in METRIC_META:
         if key not in INFLUX_ENTITIES:

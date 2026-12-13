@@ -115,3 +115,16 @@ html[data-theme="light"] .hero-title {
     color: var(--text);
     font-weight: 500;
 }
+
+/* Answers can have several paragraphs and the build parts list (styles from about.css) */
+.faq-answer p {
+    margin: 0 0 1rem;
+}
+
+.faq-answer p:last-child {
+    margin-bottom: 0;
+}
+
+.faq-answer .method-list {
+    margin-top: 1rem;
+}
