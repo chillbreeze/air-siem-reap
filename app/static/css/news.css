@@ -219,3 +219,14 @@
     padding: 0.6rem 0.9rem;
     margin: 0 0 1.5rem;
 }
+
+/* "New" tag next to the date of posts the visitor hasn't seen (added by static/js/news.js) */
+.news-new-tag {
+    margin-left: 0.5rem;
+    color: #38bdf8;
+    font-weight: 700;
+}
+
+html[data-theme="light"] .news-new-tag {
+    color: #0369a1;
+}

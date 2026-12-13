@@ -264,3 +264,67 @@ footer {
         margin-bottom: 2rem;
     }
 }
+
+/* ---- "New post" glow on the NEWS link (set by static/js/news.js) ----
+   Sky blue, so it isn't confused with the AQI colors (green/yellow/orange/red/purple).
+   Pulses a few times, then stays softly lit until the visitor opens News. */
+.nav-news.has-new {
+    color: #7dd3fc;
+    text-shadow: 0 0 6px rgba(56, 189, 248, 0.6);
+    animation: news-pulse 1.6s ease-in-out 4;
+}
+
+@keyframes news-pulse {
+    50% {
+        color: #e0f2fe;
+        text-shadow: 0 0 14px rgba(56, 189, 248, 1), 0 0 4px rgba(56, 189, 248, 0.9);
+    }
+}
+
+html[data-theme="light"] .nav-news.has-new {
+    color: #0369a1;
+    text-shadow: 0 0 6px rgba(3, 105, 161, 0.3);
+    animation: none;
+}
+
+/* People who asked their device for less motion get the steady glow, no pulsing */
+@media (prefers-reduced-motion: reduce) {
+    .nav-news.has-new {
+        animation: none;
+    }
+}
+
+/* Number of unread posts, next to NEWS */
+.news-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 1.1rem;
+    height: 1.1rem;
+    padding: 0 0.3rem;
+    margin-left: 0.35rem;
+    border-radius: 999px;
+    background: #38bdf8;
+    color: #0a0a0a;
+    font-size: 0.65rem;
+    font-weight: 500;
+    letter-spacing: 0;
+    text-shadow: none;
+}
+
+html[data-theme="light"] .news-badge {
+    background: #0369a1;
+    color: #ffffff;
+}
+
+/* "hidden" has to win over the display rules above */
+.news-badge[hidden] {
+    display: none;
+}
+
+/* Four nav links + theme button: tighten the gaps a little on narrow phones */
+@media (max-width: 420px) {
+    .nav-link + .nav-link {
+        margin-left: 1rem;
+    }
+}

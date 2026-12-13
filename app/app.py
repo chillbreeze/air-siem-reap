@@ -640,9 +640,11 @@ from(bucket: "{INFLUX_BUCKET}")
 NEWS_DIR = os.path.join(app.root_path, 'news')
 NEWS_IMAGES_DIR = os.path.join(NEWS_DIR, 'images')
 
-# False while News is hidden: no nav link, not in the sitemap, and search engines are asked not to index it.
-# Flip to True when it's ready for everyone (and add the nav links).
-NEWS_PUBLIC = False
+# False while News is hidden: not in the sitemap, and search engines are asked not to index it.
+NEWS_PUBLIC = True
+
+# Posts newer than this many days can make the NEWS link glow for visitors who haven't seen them
+NEW_POST_DAYS = 21
 
 
 def load_news():
@@ -739,6 +741,17 @@ def news_list():
     """List all news posts, newest first."""
     published = [p for p in load_news() if not p['draft']]
     return render_news(posts=published)
+
+
+@app.route('/api/news')
+def news_recent():
+    """Recent published posts (newest first), used by static/js/news.js to light up the NEWS link."""
+    recent = []
+    for post in load_news():
+        age_days = (datetime.now() - post['date']).days
+        if not post['draft'] and age_days <= NEW_POST_DAYS:
+            recent.append({'slug': post['slug'], 'title': post['title']})
+    return jsonify({'posts': recent})
 
 
 @app.route('/news/images/<path:filename>')
