@@ -329,3 +329,7 @@ html[data-theme="light"] .news-badge {
         margin-left: 1rem;
     }
 }
+
+/* Always reserve room for the scrollbar, so short pages (like the blog)
+   don't shift sideways compared to long pages that scroll */
+html { scrollbar-gutter: stable; }
