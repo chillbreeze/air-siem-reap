@@ -1,4 +1,4 @@
-title: Is the SEN55 sensor accurate in humid weather?
+title: Is the SEN55 Sensor Accurate in Humid Weather?
 date: 2026-12-13
 summary: Testing whether the Sensirion SEN55's built-in temperature and humidity readings hold up outdoors, using a PMS5003 and a BME280 for comparison.
 
