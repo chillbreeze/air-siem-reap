@@ -17,7 +17,8 @@ A post is announced only when:
                                     record every current post as announced,
                                     without posting anything
 
-Run by cron every 15 minutes. Exits with code 1 if anything failed.
+Run by cron once a day at 8:00 am Phnom Penh time, so nobody gets an
+alert at night. Exits with code 1 if anything failed.
 """
 
 import argparse
