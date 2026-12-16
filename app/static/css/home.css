@@ -309,7 +309,7 @@ html[data-theme="light"] {
     flex-wrap: wrap;
     justify-content: center;
     gap: 0.4rem 0.6rem;
-    margin: 0 auto 1.5rem;
+    margin: 0 auto 2.25rem;
     padding: 0.55rem 1rem;
     border: 1px solid var(--border);
     border-radius: 999px;
@@ -334,8 +334,8 @@ html[data-theme="light"] {
 }
 
 @media (max-width: 768px) {
-    /* 1.5rem below the AQI card's divider, 3rem above the Climate section */
+    /* 1.5rem below the AQI card's divider, 3.75rem above the Climate section */
     .telegram-cta {
-        margin: 1.5rem auto 3rem;
+        margin: 1.5rem auto 3.75rem;
     }
 }
