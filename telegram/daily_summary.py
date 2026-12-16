@@ -46,7 +46,8 @@ HUMIDITY = ("%", "environmental_outdoor_sen55_humidity")
 
 # --- Message wording (edit here, e.g. to add Khmer) ------------------------
 
-TEMPLATE = """Siem Reap air, last 24 hours
+TEMPLATE = """{date}
+Siem Reap air, last 24 hours
 {emoji} {category}: AQI {aqi} (PM2.5 {pm25} µg/m³)
 🔺 Worst: {worst_time} (AQI {worst})
 🍃 Cleanest: {best_time} (AQI {best})
@@ -69,6 +70,12 @@ CATEGORIES = [
 TEMP_RANGE = "{low}–{high} °C"       # e.g. 29–33 °C
 HUMIDITY_RANGE = "{low}–{high}%"     # e.g. 58–75%
 NO_DATA = "no data"
+
+
+def date_label(dt):
+    """Wednesday, 16 December 2026 (the morning the post goes out)."""
+    d = dt.astimezone(LOCAL_TZ)
+    return f"{d:%A}, {d.day} {d:%B %Y}"
 
 
 def block_label(start):
@@ -205,7 +212,7 @@ def block_averages(hourly):
     return blocks
 
 
-def build_message(hourly, temp, humidity):
+def build_message(hourly, temp, humidity, stop):
     # 24-hour average = mean of the hourly averages
     avg = sum(hourly.values()) / len(hourly)
     aqi = pm25_to_aqi(avg)
@@ -223,6 +230,7 @@ def build_message(hourly, temp, humidity):
     best_t = min(blocks, key=blocks.get)
 
     return TEMPLATE.format(
+        date=date_label(stop),
         emoji=emoji,
         category=category,
         aqi=aqi,
@@ -308,7 +316,7 @@ def main():
         if extras[name] is None:
             log.warning("No %s data; posting '%s' for it", name, NO_DATA)
 
-    message = build_message(hourly, extras["temperature"], extras["humidity"])
+    message = build_message(hourly, extras["temperature"], extras["humidity"], stop)
 
     if not args.send:
         print("--- dry run, not posted ---")
