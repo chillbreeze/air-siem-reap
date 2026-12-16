@@ -5,7 +5,7 @@
     --accent-unhealthy: #ef4444;
     --accent-very-unhealthy: #a855f7;
     --accent-hazardous: #7f1d1d;
-    --chevron: #555555;
+    --chevron: #808080;
     --warning: #eab308;
 }
 
@@ -209,27 +209,6 @@ html[data-theme="light"] {
     margin-top: 1.5rem;
 }
 
-/* Hint below the AQI card: same small dim text as Updated, centered on its own line */
-.tap-hint {
-    text-align: center;
-    margin-top: 0;
-    margin-bottom: 1.5rem;
-}
-
-/* Hint wording: "Tap" on touchscreens, "Click" when there's a mouse */
-.hint-mouse {
-    display: none;
-}
-
-@media (hover: hover) and (pointer: fine) {
-    .hint-touch {
-        display: none;
-    }
-    .hint-mouse {
-        display: inline;
-    }
-}
-
 /* Sensor offline or server unreachable */
 .updated.updated-warning {
     color: var(--warning);
@@ -299,15 +278,10 @@ html[data-theme="light"] {
         display: block;
     }
 
-    /* Divider at the bottom of the AQI card, then 1.5rem down to the hint */
+    /* Divider at the bottom of the AQI card, then 1.5rem down to the Telegram button */
     .hero {
         padding: 2rem 0 1.5rem;
         margin-bottom: 0;
-    }
-
-    /* Room between the hint and the Climate section */
-    .tap-hint {
-        margin-bottom: 3rem;
     }
 
     .hero-link {
@@ -327,7 +301,7 @@ html[data-theme="light"] {
     }
 }
 
-/* Telegram channel invitation, under the tap hint */
+/* Telegram channel invitation, under the AQI card */
 .telegram-cta {
     display: flex;
     width: fit-content;
@@ -335,7 +309,7 @@ html[data-theme="light"] {
     flex-wrap: wrap;
     justify-content: center;
     gap: 0.4rem 0.6rem;
-    margin: -0.5rem auto 1.5rem;
+    margin: 0 auto 1.5rem;
     padding: 0.55rem 1rem;
     border: 1px solid var(--border);
     border-radius: 999px;
@@ -360,9 +334,8 @@ html[data-theme="light"] {
 }
 
 @media (max-width: 768px) {
-    /* The hint has 3rem below it on phones; pull the invitation up under it
-       and keep the same room above the Climate section */
+    /* 1.5rem below the AQI card's divider, 3rem above the Climate section */
     .telegram-cta {
-        margin: -2rem auto 3rem;
+        margin: 1.5rem auto 3rem;
     }
 }
