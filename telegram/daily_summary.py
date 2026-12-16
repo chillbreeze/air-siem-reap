@@ -4,7 +4,7 @@ Daily air quality summary for the siemreap.cloud Telegram channel.
 
 Reads the last 24 full hours of outdoor PM2.5 (SEN55) from InfluxDB,
 works out hourly averages, the 24-hour average, and the worst and
-cleanest hours, turns them into AQI the same way the site's sensor does,
+cleanest 3-hour blocks (so a short spike from one fire doesn't decide it), turns them into AQI the same way the site's sensor does,
 then builds a short message.
 
   python3 daily_summary.py          dry run: print the message only
@@ -32,6 +32,7 @@ TELEGRAM_ENV = HERE / "telegram.env"    # TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_I
 
 LOCAL_TZ = ZoneInfo("Asia/Phnom_Penh")
 MIN_HOURS = 18          # don't post if fewer hours than this have data
+BLOCK_HOURS = 3         # worst/cleanest = average of this many hours in a row
 TIMEOUT = 15            # seconds, for every network request
 
 # Same sensor the homepage shows (see INFLUX_ENTITIES in app/app.py).
@@ -68,6 +69,12 @@ CATEGORIES = [
 TEMP_RANGE = "{low}–{high} °C"       # e.g. 29–33 °C
 HUMIDITY_RANGE = "{low}–{high}%"     # e.g. 58–75%
 NO_DATA = "no data"
+
+
+def block_label(start):
+    """9 pm–12 am: start of the block to its end, Phnom Penh time."""
+    end = start + timedelta(hours=BLOCK_HOURS)
+    return f"{hour_label(start.astimezone(LOCAL_TZ))}–{hour_label(end.astimezone(LOCAL_TZ))}"
 
 
 def hour_label(dt):
@@ -187,24 +194,43 @@ def range_text(pattern, low_high):
     return pattern.format(low=round_half_up(low), high=round_half_up(high))
 
 
+def block_averages(hourly):
+    """{block start: average of BLOCK_HOURS hours in a row}.
+    Only blocks where every hour has data, so a gap can't skew a block."""
+    blocks = {}
+    for t in hourly:
+        hours = [t + timedelta(hours=i) for i in range(BLOCK_HOURS)]
+        if all(h in hourly for h in hours):
+            blocks[t] = sum(hourly[h] for h in hours) / BLOCK_HOURS
+    return blocks
+
+
 def build_message(hourly, temp, humidity):
     # 24-hour average = mean of the hourly averages
     avg = sum(hourly.values()) / len(hourly)
     aqi = pm25_to_aqi(avg)
     emoji, category = category_for(aqi)   # category from the AQI shown
 
-    worst_t = max(hourly, key=hourly.get)
-    best_t = min(hourly, key=hourly.get)
+    # With at least 18 of 24 hours present there is always a full block,
+    # but fall back to single hours just in case
+    blocks = block_averages(hourly)
+    if blocks:
+        label = block_label
+    else:
+        blocks = hourly
+        label = lambda t: hour_label(t.astimezone(LOCAL_TZ))
+    worst_t = max(blocks, key=blocks.get)
+    best_t = min(blocks, key=blocks.get)
 
     return TEMPLATE.format(
         emoji=emoji,
         category=category,
         aqi=aqi,
         pm25=round_half_up(avg),
-        worst_time=hour_label(worst_t.astimezone(LOCAL_TZ)),
-        worst=pm25_to_aqi(hourly[worst_t]),
-        best_time=hour_label(best_t.astimezone(LOCAL_TZ)),
-        best=pm25_to_aqi(hourly[best_t]),
+        worst_time=label(worst_t),
+        worst=pm25_to_aqi(blocks[worst_t]),
+        best_time=label(best_t),
+        best=pm25_to_aqi(blocks[best_t]),
         temp=range_text(TEMP_RANGE, temp),
         humidity=range_text(HUMIDITY_RANGE, humidity),
     )
