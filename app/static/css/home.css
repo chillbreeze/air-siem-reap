@@ -326,3 +326,43 @@ html[data-theme="light"] {
         padding: 1.5rem;
     }
 }
+
+/* Telegram channel invitation, under the tap hint */
+.telegram-cta {
+    display: flex;
+    width: fit-content;
+    align-items: center;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.4rem 0.6rem;
+    margin: -0.5rem auto 1.5rem;
+    padding: 0.55rem 1rem;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--card-bg);
+    color: var(--text);
+    font-size: 0.8rem;
+    text-decoration: none;
+}
+
+.telegram-cta:hover {
+    background: var(--hover-bg);
+}
+
+/* Telegram blue for the icon and the "Follow" words */
+.telegram-cta .telegram-icon,
+.telegram-cta-action {
+    color: #2aabee;
+}
+
+.telegram-cta-action {
+    font-weight: 600;
+}
+
+@media (max-width: 768px) {
+    /* The hint has 3rem below it on phones; pull the invitation up under it
+       and keep the same room above the Climate section */
+    .telegram-cta {
+        margin: -2rem auto 3rem;
+    }
+}
