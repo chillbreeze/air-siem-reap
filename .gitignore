@@ -37,3 +37,7 @@ secrets.yaml
 
 # Telegram daily summary log
 telegram/daily_summary.log
+
+# Telegram blog announcer: log and list of announced posts
+telegram/blog_announce.log
+telegram/blog_announced.txt
