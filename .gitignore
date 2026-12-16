@@ -34,3 +34,6 @@ secrets.yaml
 
 # Obsidian settings for the Blog vault (app/blog)
 .obsidian/
+
+# Telegram daily summary log
+telegram/daily_summary.log
