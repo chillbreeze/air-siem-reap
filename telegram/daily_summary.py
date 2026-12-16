@@ -39,12 +39,18 @@ TIMEOUT = 15            # seconds, for every network request
 MEASUREMENT = "μg/m³"
 ENTITY_ID = "environmental_outdoor_sen55_pm2_5"
 
+# Temperature and humidity from the same outdoor SEN55 (measurement, entity_id)
+TEMPERATURE = ("°C", "environmental_outdoor_sen55_temperature")
+HUMIDITY = ("%", "environmental_outdoor_sen55_humidity")
+
 # --- Message wording (edit here, e.g. to add Khmer) ------------------------
 
 TEMPLATE = """Siem Reap air, last 24 hours
 {emoji} {category}: AQI {aqi} (PM2.5 {pm25} µg/m³)
-Worst: {worst_time} (AQI {worst})
-Cleanest: {best_time} (AQI {best})
+🔺 Worst: {worst_time} (AQI {worst})
+🍃 Cleanest: {best_time} (AQI {best})
+🌡️ Temperature: {temp}
+💧 Humidity: {humidity}
 Live: https://siemreap.cloud"""
 
 # AQI categories, same cut-offs as the homepage (getAqiStatus in index.html).
@@ -57,6 +63,11 @@ CATEGORIES = [
     (300, "🟣", "Very Unhealthy"),
     (float("inf"), "🟤", "Hazardous"),
 ]
+
+
+TEMP_RANGE = "{low}–{high} °C"       # e.g. 29–33 °C
+HUMIDITY_RANGE = "{low}–{high}%"     # e.g. 58–75%
+NO_DATA = "no data"
 
 
 def hour_label(dt):
@@ -112,17 +123,8 @@ def pm25_to_aqi(pm):
             return round_half_up(min(max(aqi, 0), 500))
 
 
-def fetch_hourly(env, start, stop):
-    """Return {hour start (UTC datetime): mean PM2.5} for each hour that has data."""
-    flux = f'''
-from(bucket: "{env['INFLUX_BUCKET']}")
-  |> range(start: {start.strftime('%Y-%m-%dT%H:%M:%SZ')}, stop: {stop.strftime('%Y-%m-%dT%H:%M:%SZ')})
-  |> filter(fn: (r) => r["_measurement"] == "{MEASUREMENT}")
-  |> filter(fn: (r) => r["entity_id"] == "{ENTITY_ID}")
-  |> filter(fn: (r) => r["_field"] == "value")
-  |> aggregateWindow(every: 1h, fn: mean, createEmpty: false, timeSrc: "_start")
-  |> keep(columns: ["_time", "_value"])
-'''
+def run_flux(env, flux):
+    """Send a Flux query to InfluxDB and return the result rows as dicts."""
     resp = requests.post(
         f"{env['INFLUX_URL']}/api/v2/query",
         params={"org": env["INFLUX_ORG"]},
@@ -134,18 +136,58 @@ from(bucket: "{env['INFLUX_BUCKET']}")
     )
     if resp.status_code != 200:
         raise RuntimeError(f"InfluxDB returned HTTP {resp.status_code}")
+    # Skip blank lines and repeated header rows between tables
+    return [row for row in csv.DictReader(io.StringIO(resp.text))
+            if row.get("_time") and row["_time"] != "_time"]
 
+
+def utc_text(dt):
+    return dt.strftime('%Y-%m-%dT%H:%M:%SZ')
+
+
+def fetch_hourly(env, start, stop):
+    """Return {hour start (UTC datetime): mean PM2.5} for each hour that has data."""
+    flux = f'''
+from(bucket: "{env['INFLUX_BUCKET']}")
+  |> range(start: {utc_text(start)}, stop: {utc_text(stop)})
+  |> filter(fn: (r) => r["_measurement"] == "{MEASUREMENT}")
+  |> filter(fn: (r) => r["entity_id"] == "{ENTITY_ID}")
+  |> filter(fn: (r) => r["_field"] == "value")
+  |> aggregateWindow(every: 1h, fn: mean, createEmpty: false, timeSrc: "_start")
+  |> keep(columns: ["_time", "_value"])
+'''
     hourly = {}
-    for row in csv.DictReader(io.StringIO(resp.text)):
-        # Skip blank lines and repeated header rows between tables
-        if not row.get("_time") or row["_time"] == "_time":
-            continue
+    for row in run_flux(env, flux):
         t = datetime.fromisoformat(row["_time"].replace("Z", "+00:00"))
         hourly[t] = float(row["_value"])
     return hourly
 
 
-def build_message(hourly):
+def fetch_low_high(env, sensor, start, stop):
+    """Lowest and highest single reading in the window, like the site's High/Low.
+    Returns (low, high), or None if there's no data."""
+    measurement, entity_id = sensor
+    data = f'''from(bucket: "{env['INFLUX_BUCKET']}")
+  |> range(start: {utc_text(start)}, stop: {utc_text(stop)})
+  |> filter(fn: (r) => r["_measurement"] == "{measurement}")
+  |> filter(fn: (r) => r["entity_id"] == "{entity_id}")
+  |> filter(fn: (r) => r["_field"] == "value")
+'''
+    low = run_flux(env, data + "  |> min()")
+    high = run_flux(env, data + "  |> max()")
+    if not low or not high:
+        return None
+    return float(low[0]["_value"]), float(high[0]["_value"])
+
+
+def range_text(pattern, low_high):
+    if low_high is None:
+        return NO_DATA
+    low, high = low_high
+    return pattern.format(low=round_half_up(low), high=round_half_up(high))
+
+
+def build_message(hourly, temp, humidity):
     # 24-hour average = mean of the hourly averages
     avg = sum(hourly.values()) / len(hourly)
     aqi = pm25_to_aqi(avg)
@@ -163,6 +205,8 @@ def build_message(hourly):
         worst=pm25_to_aqi(hourly[worst_t]),
         best_time=hour_label(best_t.astimezone(LOCAL_TZ)),
         best=pm25_to_aqi(hourly[best_t]),
+        temp=range_text(TEMP_RANGE, temp),
+        humidity=range_text(HUMIDITY_RANGE, humidity),
     )
 
 
@@ -210,7 +254,8 @@ def main():
              stop.astimezone(LOCAL_TZ).strftime("%Y-%m-%d %H:%M"))
 
     try:
-        hourly = fetch_hourly(load_env(APP_ENV), start, stop)
+        env = load_env(APP_ENV)
+        hourly = fetch_hourly(env, start, stop)
     except requests.RequestException as e:
         log.error("InfluxDB request failed: %s", type(e).__name__)
         return 1
@@ -223,7 +268,21 @@ def main():
         return 1
     log.info("%d of 24 hours have data", len(hourly))
 
-    message = build_message(hourly)
+    # Temperature and humidity are extras: if they fail, post without them
+    extras = {}
+    for name, sensor in (("temperature", TEMPERATURE), ("humidity", HUMIDITY)):
+        try:
+            extras[name] = fetch_low_high(env, sensor, start, stop)
+        except requests.RequestException as e:
+            log.warning("Could not read %s: %s", name, type(e).__name__)
+            extras[name] = None
+        except (RuntimeError, ValueError) as e:
+            log.warning("Could not read %s: %s", name, e)
+            extras[name] = None
+        if extras[name] is None:
+            log.warning("No %s data; posting '%s' for it", name, NO_DATA)
+
+    message = build_message(hourly, extras["temperature"], extras["humidity"])
 
     if not args.send:
         print("--- dry run, not posted ---")
