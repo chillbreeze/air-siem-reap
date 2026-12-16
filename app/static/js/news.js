@@ -1,4 +1,4 @@
-// Lights up the NEWS link when there are recent posts this browser hasn't seen yet.
+// Lights up the BLOG link when there are recent posts this browser hasn't seen yet.
 // "Seen" posts are remembered in this browser only (localStorage), nothing is sent anywhere.
 (function () {
     var link = document.querySelector(".nav-news");
@@ -40,12 +40,9 @@
             var unread = recent.filter(isUnread);
             if (!unread.length) return;
 
-            // Glow + number badge on the NEWS link
+            // Soft glow on the BLOG link; screen readers hear "Blog, new posts"
             link.classList.add("has-new");
-            var badge = link.querySelector(".news-badge");
-            badge.textContent = unread.length;
-            badge.hidden = false;
-            link.setAttribute("aria-label", "News, " + unread.length + " new");
+            link.setAttribute("aria-label", "Blog, new posts");
         })
         .catch(function () {}); // if this fails, the page just shows no glow
 })();
