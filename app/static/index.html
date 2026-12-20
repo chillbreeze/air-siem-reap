@@ -36,7 +36,7 @@
         <link rel="icon" href="./images/favicon.ico" />
         <link rel="stylesheet" href="/static/css/shared.css?v=8" />
         <script defer src="/static/js/news.js?v=4"></script>
-        <link rel="stylesheet" href="/static/css/home.css?v=9" />
+        <link rel="stylesheet" href="/static/css/home.css?v=10" />
         <script>
             (function () {
                 var t = localStorage.getItem("theme");
@@ -105,12 +105,9 @@
                     <hr class="updated-rule" />
                 </a>
 
-                <!-- Invitation to the Telegram channel (daily 7 am report, made by telegram/daily_summary.py) -->
-                <a href="https://t.me/siemreapair" class="telegram-cta" target="_blank" rel="noopener">
-                    <svg class="telegram-icon" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M12 0C5.373 0 0 5.373 0 12s5.373 12 12 12 12-5.373 12-12S18.627 0 12 0zm5.894 8.221-1.97 9.28c-.145.658-.537.818-1.084.508l-3-2.21-1.447 1.394c-.16.16-.295.295-.605.295l.213-3.053 5.56-5.023c.242-.213-.054-.333-.373-.12L8.32 14.347l-2.96-.924c-.643-.204-.657-.643.136-.953l11.57-4.461c.537-.194 1.006.131.828.212z"/></svg>
-                    <span>Daily air report</span>
-                    <span class="telegram-cta-action">Follow on Telegram &rarr;</span>
-                </a>
+                <!-- Hint that every number (AQI included) opens its own charts page.
+                     Sits outside the AQI link so it doesn't look like part of that card. -->
+                <div class="updated tap-hint"><span class="hint-touch">Tap</span><span class="hint-mouse">Click</span> any number for more details</div>
 
                 <section class="pm-section">
                     <h2>Climate</h2>

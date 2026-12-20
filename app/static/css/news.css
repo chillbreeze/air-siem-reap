@@ -273,24 +273,3 @@ html[data-theme="light"] .news-item::after {
     border-color: var(--text);
     transform: translate(2px, -50%) rotate(45deg);
 }
-
-/* Telegram channel line at the end of each post */
-.news-telegram {
-    margin-top: 2.5rem;
-    padding-top: 1.25rem;
-    border-top: 1px solid var(--border);
-    font-size: 0.9rem;
-    line-height: 1.6;
-    color: var(--text);
-}
-
-.news-telegram .telegram-icon {
-    color: #2aabee;
-    vertical-align: -2px;
-    margin-right: 0.3rem;
-}
-
-.news-telegram a {
-    color: #2aabee;
-    text-underline-offset: 3px;
-}
