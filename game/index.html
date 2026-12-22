@@ -832,14 +832,17 @@ addEventListener('resize', resize);
 // ---------------------------------------------------------------
 // Use the live sensor reading when the page runs on the dashboard's own site
 async function loadLiveAqi() {
-    let reading = SAMPLE_AQI, note = `Sample reading: ${SAMPLE_AQI}`;
+    let reading = SAMPLE_AQI, note = `Current AQI: ${SAMPLE_AQI}`;    // stand-in number for test copies
+    // On the real site, never show the stand-in as if it were a real reading
+    const realSite = location.hostname.endsWith('siemreap.cloud');
+    if (realSite) { reading = null; note = 'Current AQI: not available'; }
     try {
         const data = await (await fetch('/api/sensors')).json();
         if (Number.isFinite(data.aqi)) {
             reading = Math.round(data.aqi);
             // Keep the start between 20 and 200 so every day is playable
             startAqi = clamp(reading, 20, 200);
-            note = `Siem Reap right now: ${reading}`;
+            note = `Current AQI: ${reading}`;
             if (startAqi !== reading) note += ` (the game starts at ${startAqi})`;
         }
     } catch (e) {}
@@ -849,7 +852,7 @@ async function loadLiveAqi() {
     $('levels').innerHTML = LEVELS.map(([to, , color]) => {
         const size = Math.min(to, 340) - from; from = to;
         return `<i style="flex:${size};background:${color}"></i>`;
-    }).join('') + `<b id="marker" style="left:${100 - clamp(reading, 4, 336) / 3.4}%"></b>`;
+    }).join('') + (reading === null ? '' : `<b id="marker" style="left:${100 - clamp(reading, 4, 336) / 3.4}%"></b>`);
     if (mode === 'menu') g.aqi = startAqi;
 }
 
