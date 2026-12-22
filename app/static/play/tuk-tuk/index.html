@@ -197,6 +197,7 @@ const BUMP_WIDTH   = 28;    // how close a pothole or dog must be to count as a 
 const WATER_GRAVITY = 620;
 const SPRAY_COST   = 20;    // % of the tank used per second
 const JUG_REFILL   = 40;    // % of the tank per jug
+const JUG_GAP      = 6;     // seconds between jugs, however much water is left, so wasting it hurts
 
 // w/h = size of the flames, base = height of the bottom of the flames,
 // hp = drops needed, rate = AQI added per second while on screen,
@@ -209,20 +210,21 @@ const FIRES = {
 
 // One new thing per level, so there is time to learn it.
 // goal = fires to put out, speed = scroll speed, gap = seconds between fires,
+// bumps = seconds between potholes or dogs,
 // heat = how strongly fires raise the AQI (1 = the full numbers above)
 const STAGES = [
-    { name: 'Trash fires',    tip: 'Hold to spray',          goal: 5,  speed: 115, gap: 4.0, heat: .45, fires: ['trash'], road: [] },
-    { name: 'Bumpy road',     tip: 'Jump over the holes',     goal: 6,  speed: 130, gap: 3.5, heat: .55, fires: ['trash'], road: ['pothole'] },
-    { name: 'Hot rooftops',   tip: 'Aim higher',             goal: 7,  speed: 145, gap: 3.1, heat: .7,  fires: ['trash', 'roof'], road: ['pothole'] },
-    { name: 'Sleeping dogs',  tip: 'Let them lie: jump!',    goal: 8,  speed: 160, gap: 2.7, heat: .85, fires: ['trash', 'roof'], road: ['pothole', 'dog'] },
-    { name: 'Burning season', tip: 'Soak the whole field',   goal: 10, speed: 175, gap: 2.4, heat: 1,   fires: ['trash', 'roof', 'field'], road: ['pothole', 'dog'] },
+    { name: 'Trash fires',    tip: 'Hold to spray',          goal: 5,  speed: 115, gap: 4.0, heat: .45, fires: ['trash'], bumps: 0,   road: [] },
+    { name: 'Bumpy road',     tip: 'Jump over the holes',     goal: 6,  speed: 130, gap: 3.5, heat: .55, fires: ['trash'], bumps: 6, road: ['pothole'] },
+    { name: 'Hot rooftops',   tip: 'Aim higher',             goal: 7,  speed: 145, gap: 3.1, heat: .7,  fires: ['trash', 'roof'], bumps: 5.2, road: ['pothole'] },
+    { name: 'Sleeping dogs',  tip: 'Let them lie: jump!',    goal: 8,  speed: 160, gap: 2.7, heat: .85, fires: ['trash', 'roof'], bumps: 4.5, road: ['pothole', 'dog'] },
+    { name: 'Burning season', tip: 'Soak the whole field',   goal: 10, speed: 175, gap: 2.4, heat: 1,   fires: ['trash', 'roof', 'field'], bumps: 3.8, road: ['pothole', 'dog'] },
 ];
 // After the last stage the game keeps going, a bit faster and hotter each level
 function stageFor(level) {
     if (level <= STAGES.length) return STAGES[level - 1];
     const extra = level - STAGES.length, last = STAGES[STAGES.length - 1];
     return { ...last, name: 'Smoky season', tip: 'Faster and hotter', goal: 10 + extra,
-        speed: Math.min(320, 175 + extra * 15), gap: Math.max(.9, 2.4 - extra * .2), heat: 1 + extra * .1 };
+        speed: Math.min(320, 175 + extra * 15), gap: Math.max(.9, 2.4 - extra * .2), bumps: Math.max(1.8, 3.8 - extra * .2), heat: 1 + extra * .1 };
 }
 const LEVEL_AQI_BONUS = 25;    // AQI removed for finishing a level
 const COUNTDOWN = 3;           // seconds counted down once the player says they're ready
@@ -285,7 +287,7 @@ function newGame() {
         speed: STAGES[0].speed, slow: 0,         // slow = seconds left of a bump slowdown
         y: 0, vy: 0, power: 0, spraying: false, dropTimer: 0,
         fires: [], items: [], drops: [], bits: [], texts: [],
-        nextFire: 0.3, nextItem: 2.5,
+        nextFire: 0.3, nextJug: 4, nextBump: 1.5,
     };
 }
 
@@ -430,22 +432,22 @@ function spawnFire() {
     g.fires.push({ type, x: W + 80, hp: FIRES[type].hp, seed: rand(0, 9), out: false, missed: false });
     g.nextFire = rand(0.85, 1.25) * g.stage.gap;
 }
-function spawnItem() {
-    // When water is low the next thing is always a jug, so nobody gets stuck
-    const low = g.water < 40, road = g.stage.road, x = W + 60;
-    if (low || !road.length || Math.random() < 0.4) {
-        const high = !low && road.length && Math.random() < 0.5;    // some jugs need a jump
-        g.items.push({ type: 'jug', x, y: high ? -88 : -4 });
-    } else {
-        g.items.push({ type: pick(road), x, y: 0 });
-    }
-    g.nextItem = rand(0.8, 1.3) * (1.4 + g.stage.gap * 0.45);
+function spawnJug() {
+    // Some jugs need a jump. One that lands near a pothole or dog is always high, so one jump does both
+    const x = W + 60, near = g.items.some(i => i.type !== 'jug' && i.x > x - 130);
+    const high = near || (g.stage.road.length && Math.random() < 0.5);
+    g.items.push({ type: 'jug', x, y: high ? -88 : -4 });
+    g.nextJug = rand(0.85, 1.15) * JUG_GAP;
+}
+function spawnBump() {
+    g.items.push({ type: pick(g.stage.road), x: W + 60, y: 0 });
+    g.nextBump = rand(0.75, 1.25) * g.stage.bumps;
 }
 function nextLevel() {
     g.level++; g.stage = stageFor(g.level); g.left = g.stage.goal;
     g.water = 100; g.aqi = Math.max(0, g.aqi - LEVEL_AQI_BONUS);
     g.rest = COUNTDOWN; g.counted = false; g.wait = true; g.waited = 0;    // wait for the player
-    g.nextFire = 0.3; g.nextItem = 1.5;
+    g.nextFire = 0.3; g.nextJug = 3; g.nextBump = 1.5;
     // Clear the road: leftover fires go out in a puff of steam, obstacles vanish
     for (const f of g.fires) if (!f.out) { f.out = true; puff(f.x, FIRES[f.type].base - 10, 14, '#ffffff'); }
     for (const i of g.items) puff(i.x, i.y - 8, 6, '#ffffff');
@@ -490,7 +492,8 @@ function update(dt) {
     // New things on the road
     if (!resting) {
         if ((g.nextFire -= dt) <= 0) spawnFire();
-        if ((g.nextItem -= dt) <= 0) spawnItem();
+        if ((g.nextJug -= dt) <= 0) spawnJug();
+        if (g.stage.road.length && (g.nextBump -= dt) <= 0) spawnBump();
     }
 
     // Fires
