@@ -1,0 +1,686 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tuk-tuk fire patrol</title>
+<meta name="claude:search" content="A side-scrolling arcade game about air pollution. The player drives a tuk-tuk with a water cannon on its roof, jumps potholes and dogs, and sprays roadside fires to keep the Air Quality Index below 300. Levels start easy and add one new hazard at a time. The sky changes from blue to orange to purple as the air gets worse.">
+<style>
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #1d2a33; }
+body {
+    font: 700 16px/1.35 "Trebuchet MS", system-ui, sans-serif; color: #fff;
+    touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+}
+canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+
+/* Top bar: level progress on the left, score on the right.
+   The AQI and water meters are drawn above the tuk-tuk in drawMeters() */
+#hud {
+    position: fixed; top: 0; left: 0; right: 0; padding: 10px 14px; pointer-events: none;
+    display: flex; justify-content: space-between; align-items: flex-start; gap: 14px;
+    text-shadow: 0 1px 3px #000a;
+}
+#levelBox { width: 150px; font-size: 13px; }
+#level { font-size: 18px; }
+.bar { height: 12px; border-radius: 6px; background: #0007; border: 2px solid #fff; overflow: hidden; }
+.bar i { display: block; height: 100%; width: 0; }
+#levelBar { background: #22c55e; }
+#scoreBox { text-align: right; font-size: 13px; }
+#score { font-size: 28px; line-height: 1; }
+
+/* Start / pause / game over panel */
+#panel { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; padding: 12px; background: #0f1c2466; }
+#panel[hidden] { display: none; }
+#card { background: #fff8e7; color: #2b2118; border-radius: 16px; padding: 18px 22px; width: 400px; max-width: 100%; max-height: 100%; overflow: auto; text-align: center; }
+h1 { margin: 0 0 6px; font-size: 28px; line-height: 1.05; }
+p { margin: 6px 0; font-weight: 400; }
+button {
+    margin-top: 8px; min-height: 48px; padding: 0 30px; border: 0; border-radius: 24px;
+    background: #c2410c; color: #fff; font: inherit; font-size: 18px; cursor: pointer;
+}
+button:focus-visible { outline: 3px solid #0369a1; outline-offset: 2px; }
+</style>
+</head>
+<body>
+<canvas id="game" aria-label="Tuk-tuk fire patrol game"></canvas>
+
+<div id="hud">
+    <div id="levelBox"><div id="level"></div><div class="bar"><i id="levelBar"></i></div><span id="left"></span></div>
+    <div id="scoreBox"><div id="score">0</div><span id="best"></span></div>
+</div>
+
+<div id="panel"><div id="card">
+    <h1 id="title">Tuk-tuk fire patrol</h1>
+    <p id="text">Put out the fires before the AQI hits 300.</p>
+    <p id="help"><b>Jump:</b> tap the left side, or Space<br>
+       <b>Spray:</b> hold the right side, or X / right arrow<br>
+       Hold longer to spray farther. Grab water jugs to refill.<br>
+       Each level adds something new.</p>
+    <p id="source"></p>
+    <button id="go">Start driving</button>
+</div></div>
+
+<script>
+// ---------------------------------------------------------------
+// SETTINGS - change these numbers to tune how the game feels
+// ---------------------------------------------------------------
+const SAMPLE_AQI   = 78;    // used when the live sensor can't be reached
+const AQI_LIMIT    = 300;   // game over here
+const GRAVITY      = 900;   // for the tuk-tuk
+const JUMP         = 430;
+const BUMP_WIDTH   = 28;    // how close a pothole or dog must be to count as a hit
+const WATER_GRAVITY = 620;
+const SPRAY_COST   = 20;    // % of the tank used per second
+const JUG_REFILL   = 40;    // % of the tank per jug
+
+// w/h = size of the flames, base = height of the bottom of the flames,
+// hp = drops needed, rate = AQI added per second while on screen,
+// miss = AQI added if you drive past, clean = AQI removed when put out
+const FIRES = {
+    trash: { w: 40,  h: 42, base: -14, hp: 7,  rate: 1.0, miss: 6,  clean: 7,  points: 10 },
+    roof:  { w: 66,  h: 40, base: -88, hp: 9,  rate: 1.4, miss: 9,  clean: 10, points: 25 },
+    field: { w: 120, h: 34, base: -14, hp: 16, rate: 1.8, miss: 12, clean: 13, points: 30 },
+};
+
+// One new thing per level, so there is time to learn it.
+// goal = fires to put out, speed = scroll speed, gap = seconds between fires,
+// heat = how strongly fires raise the AQI (1 = the full numbers above)
+const STAGES = [
+    { name: 'Trash fires',    tip: 'Hold to spray',          goal: 5,  speed: 115, gap: 4.0, heat: .45, fires: ['trash'], road: [] },
+    { name: 'Bumpy road',     tip: 'Jump the potholes',      goal: 6,  speed: 130, gap: 3.5, heat: .55, fires: ['trash'], road: ['pothole'] },
+    { name: 'Hot rooftops',   tip: 'Aim higher',             goal: 7,  speed: 145, gap: 3.1, heat: .7,  fires: ['trash', 'roof'], road: ['pothole'] },
+    { name: 'Sleeping dogs',  tip: 'Let them lie: jump!',    goal: 8,  speed: 160, gap: 2.7, heat: .85, fires: ['trash', 'roof'], road: ['pothole', 'dog'] },
+    { name: 'Burning season', tip: 'Soak the whole field',   goal: 10, speed: 175, gap: 2.4, heat: 1,   fires: ['trash', 'roof', 'field'], road: ['pothole', 'dog'] },
+];
+// After the last stage the game keeps going, a bit faster and hotter each level
+function stageFor(level) {
+    if (level <= STAGES.length) return STAGES[level - 1];
+    const extra = level - STAGES.length, last = STAGES[STAGES.length - 1];
+    return { ...last, name: 'Smoky season', tip: 'Faster and hotter', goal: 10 + extra,
+        speed: Math.min(320, 175 + extra * 15), gap: Math.max(.9, 2.4 - extra * .2), heat: 1 + extra * .1 };
+}
+const LEVEL_AQI_BONUS = 25;    // AQI removed for finishing a level
+const COUNTDOWN = 3;           // seconds counted down once the player says they're ready
+const FIRST_BREAK = 5;         // clear road before level 1; the last 3 seconds are the countdown
+const READY_DELAY = 0.8;       // ignore presses this soon after a level ends, in case of a leftover jump
+const DOG_SIZE = 0.75;
+
+// Same AQI levels and colors as the dashboard
+const LEVELS = [
+    [50,  'Good',                '#22c55e'],
+    [100, 'Moderate',            '#eab308'],
+    [150, 'Unhealthy for some',  '#f97316'],
+    [200, 'Unhealthy',           '#ef4444'],
+    [300, 'Very unhealthy',      '#a855f7'],
+    [999, 'Hazardous',           '#7f1d1d'],
+];
+// Sky colors: [AQI, top of sky, horizon] - blended in between
+const SKIES = [
+    [0,   [62, 160, 224],  [205, 238, 250]],
+    [75,  [104, 172, 206], [250, 232, 180]],
+    [125, [214, 138, 70],  [252, 205, 130]],
+    [175, [178, 76, 52],   [238, 150, 100]],
+    [240, [98, 52, 112],   [190, 112, 138]],
+    [300, [58, 22, 34],    [122, 52, 52]],
+];
+
+// ---------------------------------------------------------------
+// SETUP
+// ---------------------------------------------------------------
+const $ = id => document.getElementById(id);
+const canvas = $('game'), c = canvas.getContext('2d');
+const rand = (a, b) => a + Math.random() * (b - a);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+let W, H, GY, TX, scale;    // view size, road height on screen, tuk-tuk x position
+let startAqi = SAMPLE_AQI;
+let mode = 'menu';          // menu, play, pause, over
+let g;                      // everything about the current run
+const keys = { spray: false };
+const TOUCH = matchMedia('(pointer: coarse)').matches;    // phone or tablet
+const fingers = new Map();  // pointerId -> 'jump' or 'spray'
+
+let best = 0;
+try { best = +localStorage.getItem('tuktuk-best') || 0; } catch (e) {}
+
+function resize() {
+    const cw = innerWidth, ch = innerHeight, dpr = Math.min(devicePixelRatio || 1, 2);
+    canvas.width = cw * dpr; canvas.height = ch * dpr;
+    scale = Math.min(ch / 360, cw / 420);   // always show at least 420 x 360
+    W = cw / scale; H = ch / scale; scale *= dpr;
+    GY = H < 420 ? H - 58 : H * 0.72;       // tall phones get extra road at the bottom
+    TX = clamp(W * 0.2, 85, 150);
+}
+
+function newGame() {
+    g = {
+        aqi: startAqi, water: 100, score: 0, time: 0, dist: 0, out: 0,
+        level: 1, stage: STAGES[0], left: STAGES[0].goal, rest: FIRST_BREAK, go: 0, wait: false, waited: 0,
+        speed: STAGES[0].speed, slow: 0,         // slow = seconds left of a bump slowdown
+        y: 0, vy: 0, power: 0, spraying: false, dropTimer: 0,
+        fires: [], items: [], drops: [], bits: [], texts: [],
+        nextFire: 0.3, nextItem: 2.5,
+    };
+}
+
+// ---------------------------------------------------------------
+// GAME LOGIC (y = 0 is the road, negative is up)
+// ---------------------------------------------------------------
+function jump() { if (mode === 'play' && g.y === 0) { g.vy = -JUMP; puff(TX, 0, 6, '#c9a27a'); } }
+// Start the countdown if the game is waiting. Returns true if the press was used up here
+function ready() {
+    if (mode !== 'play' || !g.wait) return false;
+    if (g.waited > READY_DELAY) g.wait = false;
+    return true;
+}
+function isSpraying() { return keys.spray || [...fingers.values()].includes('spray'); }
+function nozzle() { return { x: TX + 4, y: g.y - 84 }; }
+function sprayVelocity() {
+    // Full power lands near the right edge of the screen, whatever its size
+    const max = Math.sqrt(WATER_GRAVITY * (W - TX - 110));
+    const v = 90 + (max - 90) * g.power;
+    return { vx: v * 0.8, vy: -v * 0.6 };
+}
+function say(x, y, text, color) { g.texts.push({ x, y, text, color, life: 1.1 }); }
+// Messages about the tuk-tuk start just right of the AQI and water sign
+function sayTuk(y, text, color) { say(TX + 32, y, text, color); g.texts[g.texts.length - 1].left = true; }
+function puff(x, y, n, color) {
+    for (let i = 0; i < n; i++)
+        g.bits.push({ x, y, vx: rand(-60, 60), vy: rand(-90, -10), r: rand(2, 4), life: rand(0.3, 0.6), color });
+}
+
+const pick = list => list[Math.floor(Math.random() * list.length)];
+function spawnFire() {
+    const type = pick(g.stage.fires);
+    g.fires.push({ type, x: W + 80, hp: FIRES[type].hp, seed: rand(0, 9), out: false, missed: false });
+    g.nextFire = rand(0.85, 1.25) * g.stage.gap;
+}
+function spawnItem() {
+    // When water is low the next thing is always a jug, so nobody gets stuck
+    const low = g.water < 40, road = g.stage.road, x = W + 60;
+    if (low || !road.length || Math.random() < 0.4) {
+        const high = !low && road.length && Math.random() < 0.5;    // some jugs need a jump
+        g.items.push({ type: 'jug', x, y: high ? -88 : -4 });
+    } else {
+        g.items.push({ type: pick(road), x, y: 0 });
+    }
+    g.nextItem = rand(0.8, 1.3) * (1.4 + g.stage.gap * 0.45);
+}
+function nextLevel() {
+    g.level++; g.stage = stageFor(g.level); g.left = g.stage.goal;
+    g.water = 100; g.aqi = Math.max(0, g.aqi - LEVEL_AQI_BONUS);
+    g.rest = COUNTDOWN; g.wait = true; g.waited = 0;    // wait for the player
+    g.nextFire = 0.3; g.nextItem = 1.5;
+    // Clear the road: leftover fires go out in a puff of steam, obstacles vanish
+    for (const f of g.fires) if (!f.out) { f.out = true; puff(f.x, FIRES[f.type].base - 10, 14, '#ffffff'); }
+    for (const i of g.items) puff(i.x, i.y - 8, 6, '#ffffff');
+    g.items = [];
+}
+
+function update(dt) {
+    g.time += dt;
+    g.slow = Math.max(0, g.slow - dt);
+    const resting = g.rest > 0;    // break between levels: nothing appears and spraying is free
+    if (g.wait) g.waited += dt;
+    else if (resting) { g.rest -= dt; if (g.rest <= 0) g.go = 0.8; }
+    g.go = Math.max(0, g.go - dt);
+    g.speed += clamp(g.stage.speed - g.speed, -20 * dt, 20 * dt);    // ease up to the level's speed
+    const move = g.speed * (g.slow > 0 ? 0.55 : 1) * dt;
+    g.dist += move;
+
+    // Tuk-tuk jump
+    g.vy += GRAVITY * dt; g.y += g.vy * dt;
+    if (g.y >= 0) { g.y = 0; g.vy = 0; }
+
+    // Water cannon: power climbs while held and drains when released,
+    // so short taps let you hold a middle distance
+    g.spraying = isSpraying() && g.water > 0;
+    g.power = clamp(g.power + (g.spraying ? 1.1 : -1.6) * dt, 0, 1);
+    if (g.spraying) {
+        if (!resting) g.water = Math.max(0, g.water - SPRAY_COST * dt);
+        g.dropTimer += dt;
+        while (g.dropTimer > 0.022) {
+            g.dropTimer -= 0.022;
+            const n = nozzle(), v = sprayVelocity();
+            // Start each drop a little along its path so the stream has no gaps
+            g.drops.push({ x: n.x + v.vx * g.dropTimer, y: n.y + v.vy * g.dropTimer, vx: v.vx + rand(-9, 9), vy: v.vy + rand(-9, 9) });
+        }
+    }
+
+    // New things on the road
+    if (!resting) {
+        if ((g.nextFire -= dt) <= 0) spawnFire();
+        if ((g.nextItem -= dt) <= 0) spawnItem();
+    }
+
+    // Fires
+    for (const f of g.fires) {
+        const t = FIRES[f.type];
+        f.x -= move;
+        if (f.out || f.missed) continue;
+        if (f.type === 'field') f.hp = Math.min(t.hp, f.hp + 1.2 * dt);    // field fires creep back
+        if (f.x < W) g.aqi += t.rate * g.stage.heat * dt;
+        if (f.x < TX - 50) {
+            const miss = Math.round(t.miss * g.stage.heat);
+            f.missed = true; g.aqi += miss;
+            sayTuk(-150, '+' + miss + ' AQI', '#ffb4a2');
+        }
+    }
+
+    // Water drops
+    for (const d of g.drops) {
+        d.vy += WATER_GRAVITY * dt; d.x += d.vx * dt; d.y += d.vy * dt;
+        for (const f of g.fires) {
+            const t = FIRES[f.type];
+            if (f.out || f.missed || Math.abs(d.x - f.x) > t.w / 2 || d.y > t.base || d.y < t.base - t.h) continue;
+            d.dead = true;
+            if (Math.random() < 0.4) puff(d.x, d.y, 1, '#eaf6ff');
+            if (--f.hp <= 0) {
+                f.out = true; g.out++; g.left--; g.score += t.points;
+                g.aqi = Math.max(0, g.aqi - t.clean);
+                puff(f.x, t.base - 10, 14, '#ffffff');
+                say(f.x, t.base - t.h, '-' + t.clean + ' AQI', '#bbf7d0');
+            }
+            break;
+        }
+        if (d.y > 0) { d.dead = true; if (Math.random() < 0.3) puff(d.x, 0, 1, '#9bdcff'); }
+    }
+
+    // Jugs, potholes and dogs
+    for (const i of g.items) {
+        i.x -= move;
+        if (i.used) continue;
+        if (i.type === 'jug') {
+            // The tuk-tuk is about 110 wide and 80 tall
+            if (Math.abs(i.x - TX) < 62 && i.y - 24 < g.y && i.y > g.y - 80) {
+                i.used = i.gone = true; g.water = Math.min(100, g.water + JUG_REFILL);
+                sayTuk(g.y - 120, '+ water', '#9bdcff');
+            }
+        } else if (Math.abs(i.x - TX) < BUMP_WIDTH && g.y > -12) {
+            i.used = true; g.slow = 0.8; g.water = Math.max(0, g.water - 15);
+            puff(TX, -60, 16, '#7fd0ff');
+            sayTuk(-120, i.type === 'dog' ? 'Woof! Water spilled' : 'Bump! Water spilled', '#fff');
+        }
+    }
+
+    if (g.left <= 0) nextLevel();
+
+    // Small effects
+    for (const b of g.bits) { b.life -= dt; b.x += (b.vx - g.speed * 0.4) * dt; b.y += b.vy * dt; }
+    for (const t of g.texts) { t.life -= dt; t.y -= 32 * dt; }
+
+    // Throw away anything finished or off screen
+    g.fires = g.fires.filter(f => f.x > -120);
+    g.items = g.items.filter(i => i.x > -60 && !i.gone);
+    g.drops = g.drops.filter(d => !d.dead && d.x < W + 40);
+    g.bits  = g.bits.filter(b => b.life > 0);
+    g.texts = g.texts.filter(t => t.life > 0);
+
+    if (g.aqi >= AQI_LIMIT) { g.aqi = AQI_LIMIT; gameOver(); }
+}
+
+// ---------------------------------------------------------------
+// DRAWING
+// ---------------------------------------------------------------
+function rect(x, y, w, h, color) { c.fillStyle = color; c.fillRect(x, y, w, h); }
+function circle(x, y, r, color) { c.fillStyle = color; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); }
+function shape(color, ...pts) {    // filled shape from x,y pairs
+    c.fillStyle = color; c.beginPath();
+    for (let i = 0; i < pts.length; i += 2) c.lineTo(pts[i], pts[i + 1]);
+    c.fill();
+}
+function line(color, width, ...pts) {
+    c.strokeStyle = color; c.lineWidth = width; c.beginPath();
+    for (let i = 0; i < pts.length; i += 2) c.lineTo(pts[i], pts[i + 1]);
+    c.stroke();
+}
+const mix = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
+const rgb = (a, alpha = 1) => `rgba(${a}, ${alpha})`;
+
+function skyColors(aqi) {
+    let i = 1;
+    while (i < SKIES.length - 1 && aqi > SKIES[i][0]) i++;
+    const a = SKIES[i - 1], b = SKIES[i], t = clamp((aqi - a[0]) / (b[0] - a[0]), 0, 1);
+    return [mix(a[1], b[1], t), mix(a[2], b[2], t)];
+}
+
+// Repeat a drawing across the screen at a slower speed than the road
+function repeat(every, factor, draw) {
+    const offset = g.dist * factor, first = Math.floor((offset - 200) / every);
+    for (let n = first; n * every - offset < W + 200; n++) {
+        c.save(); c.translate(n * every - offset, 0); draw(n); c.restore();
+    }
+}
+
+function drawTemple() {    // Angkor-style towers on the horizon
+    const col = '#5d6b6a';
+    rect(-120, -82, 240, 24, col); rect(-85, -94, 170, 14, col);
+    for (const [x, h] of [[-72, 34], [-38, 46], [0, 66], [38, 46], [72, 34]])
+        shape(col, x - 13, -92, x - 14, -92 - h * .4, x - 8, -92 - h * .75, x, -92 - h, x + 8, -92 - h * .75, x + 14, -92 - h * .4, x + 13, -92);
+}
+function drawPalm(n) {     // sugar palm
+    const h = 78 + (Math.abs(n * 37) % 30);
+    line('#5b4a3a', 5, 0, -40, 3, -40 - h);
+    c.save(); c.translate(3, -42 - h);
+    for (let a = 0; a < 9; a++) { c.rotate(Math.PI * 2 / 9); shape('#3f6b3a', 0, -2, 24, -7, 20, 0, 24, 7, 0, 2); }
+    c.restore();
+}
+
+function drawFlames(x, base, w, h, seed, strength) {
+    const n = Math.max(2, Math.round(w / 16));
+    for (const [color, size] of [['#e8480f', 1], ['#fb923c', .7], ['#fde047', .4]])
+        for (let i = 0; i < n; i++) {
+            const fx = x - w / 2 + (i + .5) * w / n;
+            const fh = h * size * strength * (.75 + .25 * Math.sin(clock * 11 + i * 2 + seed));
+            const fw = w / n * .8 * size;
+            c.fillStyle = color; c.beginPath(); c.moveTo(fx - fw, base);
+            c.quadraticCurveTo(fx - fw, base - fh * .5, fx + Math.sin(clock * 8 + i) * 4, base - fh);
+            c.quadraticCurveTo(fx + fw, base - fh * .5, fx + fw, base); c.fill();
+        }
+}
+function drawFire(f) {
+    const t = FIRES[f.type], left = clamp(f.hp / t.hp, 0, 1);
+    if (f.type === 'roof') {    // wooden house on stilts
+        for (const x of [-34, -12, 10, 30]) rect(f.x + x, -46, 5, 34, '#5a3c26');
+        rect(f.x - 40, -76, 80, 32, '#a8703f'); rect(f.x - 8, -68, 16, 24, '#4a2f1c');
+        rect(f.x - 32, -68, 14, 12, '#4a2f1c');
+        shape(f.out ? '#4b4643' : '#8c3b2a', f.x - 50, -74, f.x - 28, -98, f.x + 28, -98, f.x + 50, -74);
+    } else if (f.type === 'trash') {
+        shape('#4a4f55', f.x - 26, -12, f.x - 14, -28, f.x + 4, -32, f.x + 18, -24, f.x + 27, -12);
+        circle(f.x - 10, -18, 5, '#6fa8c9'); circle(f.x + 9, -19, 5, '#c98d6f');
+    } else {
+        rect(f.x - 64, -20, 128, 9, '#4a3a1d');
+        for (let i = -60; i <= 60; i += 8) line('#b8963f', 2, f.x + i, -12, f.x + i + 2, -26);
+    }
+    // Smoke: thick black while burning, a bit of white steam once out
+    for (let i = 0; i < 6; i++) {
+        const age = (clock * .5 + i / 6 + f.seed) % 1;
+        c.globalAlpha = (1 - age) * (f.out ? .25 : .5);
+        circle(f.x + Math.sin(age * 5 + f.seed) * 10 - age * 30, t.base - 20 - age * 120, 8 + age * 22, f.out ? '#fff' : '#38322f');
+    }
+    c.globalAlpha = 1;
+    if (!f.out) drawFlames(f.x, t.base, t.w, t.h, f.seed, .45 + .55 * left);
+}
+
+function oval(x, y, rx, ry, color, turn = 0) { c.fillStyle = color; c.beginPath(); c.ellipse(x, y, rx, ry, turn, 0, 7); c.fill(); }
+function drawDog() {    // asleep on its belly, chin on its front paws, facing left
+    const tan = '#d9964a', dark = '#8f5524', cream = '#f6dfb8', breath = Math.sin(clock * 3) * .8;
+    oval(0, 6, 40, 4, '#0004');
+    line(tan, 6, 27, -4, 38, -5, 42, -13, 37, -18);                        // curled tail
+    line(cream, 5, 37, -18, 35, -17);
+    oval(5, -12 - breath / 2, 26, 12 + breath, tan);                       // body
+    oval(8, -20 - breath, 16, 5, dark);                                    // dark patch on the back
+    oval(20, -8, 13, 12, tan); oval(20, -8, 8, 7, '#c98339');              // haunch
+    line(tan, 7, 21, 2, 7, 3); line(cream, 6, 8, 3, 5, 3);                 // back paw
+    line(tan, 7, -12, 0, -34, 3); line(cream, 7, -33, 3, -38, 3);          // front paw
+    shape(tan, -8, -20, -20, -26, -28, -4, -8, -2);                        // neck
+    line('#dc2626', 4, -11, -21, -15, -3);                                 // collar
+    oval(-24, -15, 11, 10, tan);                                           // head
+    oval(-35, -8, 9, 5.5, cream, -.12);                                    // muzzle
+    oval(-43, -10, 3.4, 2.8, '#1c1512');                                   // nose
+    line('#6b4423', 1.3, -42, -6, -36, -4, -31, -5);                       // mouth
+    c.strokeStyle = '#1c1512'; c.lineWidth = 1.8;                          // closed eye
+    c.beginPath(); c.arc(-28, -16, 3, .2, Math.PI - .2); c.stroke();
+    shape(tan, -27, -22, -25, -35, -17, -23);                              // far ear
+    shape(dark, -21, -23, -13, -36, -11, -17);                             // near ear
+    c.fillStyle = '#fff'; c.textAlign = 'center';                          // z z z
+    for (let i = 0; i < 3; i++) {
+        const age = (clock * .4 + i / 3) % 1;
+        c.globalAlpha = 1 - age; c.font = `bold ${9 + age * 8}px sans-serif`;
+        c.fillText('z', -34 - age * 14, -32 - age * 26);
+    }
+    c.globalAlpha = 1;
+}
+// AQI and water, riding above the tuk-tuk where the player is already looking
+function drawMeters() {
+    const x = TX - 78, y = g.y - 164, w = 96, aqi = Math.round(g.aqi);
+    const level = LEVELS.find(l => aqi <= l[0]), low = g.water < 30, blink = Math.sin(clock * 12) > 0;
+    const box = (bx, by, bw, bh, color) => { c.fillStyle = color; c.beginPath(); c.roundRect(bx, by, bw, bh, 7); c.fill(); };
+    box(x - 3, y - 3, w + 6, 66, '#10181fdd');
+    box(x, y, w, 34, aqi > 240 && blink ? '#ffffff' : level[2]);
+    const ink = aqi > 240 && blink ? '#7f1d1d' : aqi > 150 ? '#fff' : '#1b1b1b';
+    c.fillStyle = ink; c.textAlign = 'left'; c.font = 'bold 13px "Trebuchet MS", sans-serif'; c.fillText('AQI', x + 8, y + 22);
+    c.textAlign = 'right'; c.font = 'bold 24px "Trebuchet MS", sans-serif'; c.fillText(aqi, x + w - 7, y + 26);
+    box(x, y + 39, w, 21, low && blink ? '#b91c1c' : '#3b4a55');
+    if (g.water > 3) box(x, y + 39, w * g.water / 100, 21, low ? '#f97316' : '#38bdf8');
+    c.fillStyle = '#fff'; c.textAlign = 'center'; c.font = 'bold 13px "Trebuchet MS", sans-serif';
+    c.strokeStyle = '#0009'; c.lineWidth = 3;
+    const label = low ? 'Low water!' : 'Water';
+    c.strokeText(label, x + w / 2, y + 54); c.fillText(label, x + w / 2, y + 54);
+}
+// The card shown between levels, with a 3, 2, 1 countdown
+function drawBreak() {
+    const wide = W > 520, x = wide ? Math.max(W / 2, TX + 200) : W / 2;    // keep clear of the meters
+    const y = wide ? 56 : Math.max(56, GY - 400);
+    const write = (text, size, dy, color) => {
+        c.font = `bold ${size}px "Trebuchet MS", sans-serif`; c.fillStyle = color; c.fillText(text, x, y + dy);
+    };
+    c.textAlign = 'center';
+    if (g.rest <= 0) {
+        if (g.go > 0) {
+            c.globalAlpha = clamp(g.go * 3, 0, 1); c.lineJoin = 'round';
+            c.font = 'bold 60px "Trebuchet MS", sans-serif'; c.strokeStyle = '#000b'; c.lineWidth = 8;
+            c.strokeText('Go!', x, y + 95); write('Go!', 60, 95, '#fff'); c.globalAlpha = 1;
+        }
+        return;
+    }
+    c.fillStyle = '#fff8e7'; c.beginPath(); c.roundRect(x - 165, y, 330, 172, 16); c.fill();
+    write(g.level > 1 ? `Level ${g.level - 1} complete!` : 'Get ready!', 17, 30, '#15803d');
+    write(`Level ${g.level}: ${g.stage.name}`, 22, 62, '#2b2118');
+    write(g.stage.tip, 18, 90, '#5b4636');
+    if (g.wait) {
+        if (g.waited > READY_DELAY) {    // shown as a button, gently pulsing
+            c.globalAlpha = .85 + .15 * Math.sin(clock * 5);
+            c.fillStyle = '#c2410c'; c.beginPath(); c.roundRect(x - 130, y + 112, 260, 42, 21); c.fill();
+            write(TOUCH ? 'Tap when you are ready' : 'Press Space when ready', 18, 139, '#fff');
+            c.globalAlpha = 1;
+        }
+    } else if (g.rest > 3) write('Take a breath, the road is clear', 15, 138, '#5b4636');
+    else {
+        const beat = g.rest % 1;    // each number pops in big, then settles
+        write(Math.ceil(g.rest), 50 + 14 * Math.max(0, beat - .7) / .3, 150, '#c2410c');
+    }
+}
+
+function drawItem(i) {
+    c.save(); c.translate(i.x, i.y);
+    if (i.type === 'jug') {    // 20 litre water bottle
+        const bob = Math.sin(clock * 5) * 2;
+        circle(0, -12 + bob, 21, '#ffffff55');
+        rect(-9, -22 + bob, 18, 24, '#2f9fe0'); rect(-4, -29 + bob, 8, 7, '#1b6fa8');
+        rect(-9, -14 + bob, 18, 3, '#8fd3fa'); rect(-9, -6 + bob, 18, 3, '#8fd3fa');
+    } else if (i.type === 'pothole') {
+        c.fillStyle = '#2a2523'; c.beginPath(); c.ellipse(0, 5, 26, 7, 0, 0, 7); c.fill();
+        c.fillStyle = '#6b5a4c'; c.beginPath(); c.ellipse(2, 7, 18, 4, 0, 0, 7); c.fill();
+    } else {
+        c.scale(DOG_SIZE, DOG_SIZE); drawDog();
+    }
+    c.restore();
+}
+
+function drawWheel(x, y, r) {
+    circle(x, y, r, '#1f1f1f'); circle(x, y, r * .6, '#b9c0c4');
+    const a = g.dist / r;
+    for (let i = 0; i < 3; i++) line('#555', 1.5, x + Math.cos(a + i) * r * .6, y + Math.sin(a + i) * r * .6, x - Math.cos(a + i) * r * .6, y - Math.sin(a + i) * r * .6);
+}
+function drawTuk() {    // Cambodian remork: a motorbike pulling a covered carriage
+    c.fillStyle = '#0004'; c.beginPath(); c.ellipse(TX, 9, 58, 5, 0, 0, 7); c.fill();
+    c.save();
+    c.translate(TX, g.y + (g.y === 0 ? Math.sin(clock * 22) * .8 : 0));
+    c.rotate(clamp(g.vy / 5000, -.09, .09));
+    if (g.slow > 0) c.rotate(Math.sin(clock * 40) * .03);
+
+    // Carriage
+    line('#333', 4, 0, -10, 24, -16);
+    shape('#c2410c', -62, -36, 2, -36, -4, -10, -56, -10);
+    rect(-62, -38, 65, 4, '#facc15'); rect(-48, -28, 38, 4, '#facc15');
+    rect(-56, -48, 12, 12, '#7c2d12'); rect(-20, -44, 14, 8, '#7c2d12');
+    for (const x of [-60, -30, -2]) rect(x, -66, 3, 30, '#3b2a20');
+    shape('#166534', -68, -64, -62, -71, 6, -71, 12, -64);
+    for (let x = -66; x < 10; x += 8) circle(x + 2, -63, 4, '#facc15');
+    drawWheel(-30, -1, 11);
+    // Water tank on the roof, showing how full it is
+    rect(-50, -89, 40, 18, '#dbeafe'); rect(-50, -71 - 18 * g.water / 100, 40, 18 * g.water / 100, '#38bdf8');
+    c.strokeStyle = '#1e3a5f'; c.lineWidth = 2; c.strokeRect(-50, -89, 40, 18);
+    line('#1e3a5f', 6, -10, -78, -3, -79, 7, -87);
+
+    // Motorbike
+    drawWheel(18, 0, 10); drawWheel(52, 0, 10);
+    shape('#b91c1c', 14, -20, 34, -17, 46, -26, 48, -14, 30, -6, 16, -10);
+    line('#444', 4, 45, -30, 52, 0); line('#222', 3, 40, -32, 47, -31);
+    circle(50, -24, 4, '#fef08a');
+    // Driver, with a red checked krama scarf
+    line('#27364d', 7, 22, -24, 34, -20, 32, -6);
+    line('#f1f5f9', 11, 22, -26, 25, -42); line('#b9794a', 4, 26, -40, 41, -32);
+    circle(27, -53, 7, '#b9794a');
+    c.fillStyle = '#1d4ed8'; c.beginPath(); c.arc(26, -55, 8.5, Math.PI, 0); c.fill();
+    line('#dc2626', 5, 20, -45, 30, -44);
+    line('#fff', 1.5, 22, -45, 28, -44);
+    line('#dc2626', 4, 20, -45, 10, -42 + Math.sin(clock * 14) * 3);
+    c.restore();
+}
+
+function draw() {
+    c.setTransform(scale, 0, 0, scale, 0, 0);
+    const [top, low] = skyColors(g.aqi), haze = clamp(g.aqi / AQI_LIMIT, 0, 1);
+
+    const sky = c.createLinearGradient(0, 0, 0, GY - 50);
+    sky.addColorStop(0, rgb(top)); sky.addColorStop(1, rgb(low));
+    rect(0, 0, W, H, sky);
+    circle(W * .76, GY * .42, 24, haze > .35 ? '#ffb27a' : '#fff6cf');
+
+    c.save(); c.translate(0, GY);
+    // Distant view. Thick smoke hides it, just like in real life
+    repeat(900, .08, () => { c.translate(330, 0); drawTemple(); });
+    repeat(46, .14, n => circle(0, -56, 20 + Math.abs(n * 7 % 9), '#5f8a5c'));
+    rect(0, -92, W, 45, rgb(low, .15 + haze * .7));
+    c.fillStyle = rgb(low, haze * .75); c.fillRect(0, -GY, W, GY - 50);
+    rect(0, -52, W, 60, '#7fae4a');                                    // rice fields
+    repeat(34, .5, () => rect(0, -44, 20, 2, '#6a9a3c'));
+    repeat(210, .35, n => drawPalm(n));
+    rect(0, -50, W, 40, rgb(low, haze * .4));
+
+    // Roadside and road
+    rect(0, -14, W, 8, '#b5683a');
+    rect(0, -7, W, H, '#5b5653');
+    rect(0, 30, W, H, '#b5683a');
+    repeat(90, 1, () => rect(0, 17, 44, 3, '#e8dcc0'));
+    repeat(130, 1, n => circle(Math.abs(n * 53 % 90), 44 + Math.abs(n * 29 % 60), 3, '#96532c'));
+
+    g.fires.forEach(drawFire);
+    g.items.forEach(drawItem);
+    drawTuk();
+
+    // Dotted aiming line while spraying
+    if (g.spraying) {
+        const n = nozzle(), v = sprayVelocity();
+        for (let t = .08; t < 2; t += .08) {
+            const y = n.y + v.vy * t + WATER_GRAVITY * t * t / 2;
+            if (y > 0) break;
+            circle(n.x + v.vx * t, y, 1.5, '#ffffffaa');
+        }
+    }
+    for (const d of g.drops) circle(d.x, d.y, 3.2, '#5cc8ff');
+    for (const b of g.bits) circle(b.x, b.y, b.r, b.color);
+
+    rect(0, -GY, W, H, rgb(low, haze * .22));                          // smoke over everything
+    if (mode !== 'menu') drawMeters();
+    c.textAlign = 'center'; c.font = 'bold 15px "Trebuchet MS", sans-serif'; c.lineJoin = 'round';
+    for (const t of g.texts) {
+        c.globalAlpha = clamp(t.life * 2, 0, 1);
+        const x = t.left ? t.x : clamp(t.x, 80, W - 40);
+        c.textAlign = t.left ? 'left' : 'center';
+        c.strokeStyle = '#000b'; c.lineWidth = 4; c.strokeText(t.text, x, t.y);
+        c.fillStyle = t.color; c.fillText(t.text, x, t.y);
+    }
+    c.globalAlpha = 1;
+    c.restore();
+    if (mode === 'play') drawBreak();
+}
+
+function drawHud() {
+    $('level').textContent = 'Level ' + g.level;
+    $('left').textContent = g.left + (g.left === 1 ? ' fire to go' : ' fires to go');
+    $('levelBar').style.width = (1 - g.left / g.stage.goal) * 100 + '%';
+    $('score').textContent = g.score;
+    $('best').textContent = 'Best ' + best;
+}
+
+// ---------------------------------------------------------------
+// SCREENS AND CONTROLS
+// ---------------------------------------------------------------
+function showPanel(title, text, button, help) {
+    $('title').textContent = title; $('text').textContent = text; $('go').textContent = button;
+    $('help').hidden = $('source').hidden = !help;
+    $('panel').hidden = false;
+}
+function gameOver() {
+    mode = 'over';
+    const record = g.score > best;
+    if (record) { best = g.score; try { localStorage.setItem('tuktuk-best', best); } catch (e) {} }
+    showPanel(record ? 'New best score!' : 'Too smoky to drive',
+        `You reached level ${g.level}, put out ${g.out} ${g.out === 1 ? 'fire' : 'fires'} and scored ${g.score}.`, 'Drive again', false);
+}
+function pause() {
+    if (mode !== 'play') return;
+    mode = 'pause'; keys.spray = false; fingers.clear();
+    showPanel('Paused', 'The smoke will wait for you.', 'Keep driving', true);
+}
+$('go').onclick = () => {
+    if (mode !== 'pause') newGame();
+    mode = 'play'; $('panel').hidden = true; $('go').blur();
+};
+
+const JUMP_KEYS = ['Space', 'ArrowUp', 'KeyW'], SPRAY_KEYS = ['KeyX', 'ArrowRight', 'KeyD'];
+addEventListener('keydown', e => {
+    if (mode !== 'play') return;    // leave the keyboard alone on menus
+    if (JUMP_KEYS.includes(e.code)) { e.preventDefault(); if (!e.repeat && !(e.code === 'Space' && ready())) jump(); }
+    if (SPRAY_KEYS.includes(e.code)) { e.preventDefault(); keys.spray = true; }
+    if (e.code === 'KeyP' || e.code === 'Escape') pause();
+});
+addEventListener('keyup', e => { if (SPRAY_KEYS.includes(e.code)) keys.spray = false; });
+
+// Touch or mouse: left half jumps, right half sprays. Both work at once.
+canvas.addEventListener('pointerdown', e => {
+    if (mode !== 'play' || ready()) return;
+    const side = e.clientX < innerWidth / 2 ? 'jump' : 'spray';
+    fingers.set(e.pointerId, side);
+    if (side === 'jump') jump();
+});
+for (const ev of ['pointerup', 'pointercancel']) addEventListener(ev, e => fingers.delete(e.pointerId));
+addEventListener('contextmenu', e => e.preventDefault());
+addEventListener('blur', pause);
+document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
+addEventListener('resize', resize);
+
+// ---------------------------------------------------------------
+// START
+// ---------------------------------------------------------------
+// Use the live sensor reading when the page runs on the dashboard's own site
+async function loadLiveAqi() {
+    let note = `Starting AQI: ${SAMPLE_AQI} (sample, live sensor not connected)`;
+    try {
+        const data = await (await fetch('/api/sensors')).json();
+        if (Number.isFinite(data.aqi)) {
+            // Keep the start between 20 and 200 so every day is playable
+            startAqi = clamp(Math.round(data.aqi), 20, 200);
+            note = `Starting AQI: ${startAqi}, from the live sensor`;
+        }
+    } catch (e) {}
+    $('source').textContent = note;
+    if (mode === 'menu') g.aqi = startAqi;
+}
+
+let last = 0, clock = 0;
+function frame(now) {
+    const dt = Math.min((now - last) / 1000, 0.04); last = now;    // cap long gaps
+    if (mode === 'play') { clock += dt; update(dt); }
+    else if (mode === 'menu') { clock += dt; g.dist += 60 * dt; }   // scenery drifts behind the menu
+    draw(); drawHud();
+    requestAnimationFrame(frame);
+}
+resize(); newGame(); loadLiveAqi(); requestAnimationFrame(frame);
+</script>
+</body>
+</html>
