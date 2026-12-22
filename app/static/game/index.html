@@ -66,7 +66,7 @@ p { margin: 0 0 12px; font-size: 18px; }
 kbd { display: inline-block; font: 700 13px/1 "Trebuchet MS", system-ui, sans-serif; padding: 4px 8px 5px; border-radius: 6px; background: #2b3a45; color: #fff; box-shadow: 0 2px 0 #10181f; }
 #foot { display: flex; flex-direction: column; align-items: center; gap: 6px; }
 /* "What is AQI?" screen */
-#about { display: grid; grid-template-columns: 1fr 1fr; grid-template-areas: "now now" "what why" "scale scale" "foot foot"; gap: 14px 24px; font-weight: 400; text-align: left; }
+#about { display: grid; grid-template-columns: 1fr 1fr; grid-template-areas: "what why" "scale scale" "now now" "foot foot"; gap: 14px 24px; font-weight: 400; text-align: left; }
 #about h2 { margin: 0 0 4px; font: 400 23px/1.05 "Lilita One", "Trebuchet MS", sans-serif; color: #b03a08; }
 #now { grid-area: now; text-align: center; font: 400 26px/1.1 "Lilita One", "Trebuchet MS", sans-serif; }
 #now b { display: inline-block; font-weight: 400; padding: 4px 11px; border-radius: 9px; }
@@ -92,7 +92,7 @@ button:focus-visible { outline: 3px solid #0369a1; outline-offset: 3px; }
     #inside { padding: 2px 14px 14px; }
     p { font-size: 16px; margin-bottom: 8px; }
     #help { grid-template-columns: 1fr; gap: 9px; margin-bottom: 11px; }
-    #about { grid-template-columns: 1fr; grid-template-areas: "now" "what" "scale" "why" "foot"; gap: 11px; font-size: 15px; }
+    #about { grid-template-columns: 1fr; grid-template-areas: "what" "why" "scale" "now" "foot"; gap: 11px; font-size: 15px; }
     #about h2 { font-size: 21px; }
     #picAqi { height: 84px; }
     .tip { display: grid; grid-template-columns: 42% 1fr; align-items: center; padding: 0; }
@@ -147,7 +147,6 @@ button:focus-visible { outline: 3px solid #0369a1; outline-offset: 3px; }
     <div id="card"><div id="roof"></div><div id="inside">
         <!-- First screen: what the AQI is. Shown once, then reachable from the link below -->
         <div id="about" hidden>
-            <div id="now"></div>
             <div id="what"><h2>What is AQI?</h2>The Air Quality Index tells you how clean or dirty the air is. Low is good. High means the air can make people sick.</div>
             <div id="why"><h2>Where do you come in?</h2>Burning trash and fields fills the air with smoke, and the AQI climbs. Every fire you put out brings it back down. Grab your tuk-tuk and help clear the air!</div>
             <div id="scale">
@@ -155,6 +154,7 @@ button:focus-visible { outline: 3px solid #0369a1; outline-offset: 3px; }
                 <div id="levels"></div>
                 <div id="ends"><span>0 Clean air</span><span>Hazardous 300+</span></div>
             </div>
+            <div id="now"></div>
             <div id="aboutFoot"><button id="next">How to play</button></div>
         </div>
         <!-- Second screen: how to play. Also used for paused and game over -->
