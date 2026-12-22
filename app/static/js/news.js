@@ -47,7 +47,8 @@
         .catch(function () {}); // if this fails, the page just shows no glow
 })();
 
-// Lights up the PLAY link in orange when a game is new, until this browser has opened it.
+// Lights up the PLAY link in orange when a game is new, until this browser has opened
+// the games page or the game itself.
 // For a new game, set PLAY_NEW_SINCE to its launch date. The glow ends by itself after three weeks.
 (function () {
     var PLAY_NEW_SINCE = "2026-12-22";
@@ -56,10 +57,16 @@
     var link = document.querySelector(".nav-play");
     if (!link) return;
 
+    if (location.pathname === "/play/") {
+        try {
+            localStorage.setItem("playSeen", new Date().toISOString().slice(0, 10));
+        } catch (e) {}
+    }
+
     function update() {
         var lastPlayed = "";
         try {
-            lastPlayed = localStorage.getItem("playSeen") || ""; // date saved by the game page
+            lastPlayed = localStorage.getItem("playSeen") || ""; // date saved here or by the game page
         } catch (e) {}
         var age = (Date.now() - Date.parse(PLAY_NEW_SINCE)) / 86400000; // in days
         var glow = age < PLAY_GLOW_DAYS && lastPlayed < PLAY_NEW_SINCE;

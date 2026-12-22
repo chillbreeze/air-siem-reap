@@ -92,9 +92,8 @@ def play_tuktuk():
 
 @app.route('/play/')
 def play():
-    """The nav's PLAY link. With only one game, go straight to it; later this can be a page listing the games.
-    302 = temporary, so browsers don't remember the redirect."""
-    return redirect('/play/tuk-tuk/', code=302)
+    """Serve the page that lists the games."""
+    return send_from_directory('static/play', 'index.html')
 
 
 @app.route('/game/')
