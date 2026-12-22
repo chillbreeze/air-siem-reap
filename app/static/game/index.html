@@ -827,7 +827,7 @@ function gameOver() {
 function pause() {
     if (mode !== 'play') return;
     mode = 'pause'; keys.spray = false; fingers.clear();
-    showPanel('Paused', 'The smoke will wait for you.', 'Keep driving', true);
+    showPanel('Paused', 'Hurry back! Siem Reap needs clean air.', 'Keep driving', true);
 }
 $('go').onclick = () => {
     if (mode !== 'pause') newGame();
