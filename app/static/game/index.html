@@ -151,7 +151,7 @@ button:focus-visible { outline: 3px solid #0369a1; outline-offset: 3px; }
         <!-- The little pictures are drawn with the game's own art, see drawPictures() -->
         <div id="help">
             <div class="tip"><canvas id="picSpray"></canvas><div><h2>Spray</h2><span id="howSpray">Hold <kbd>Space</kbd></span><br>Longer goes farther</div></div>
-            <div class="tip"><canvas id="picJump"></canvas><div><h2>Jump</h2><span id="howJump">Press <kbd>↑</kbd></span><br>Hop potholes and dogs</div></div>
+            <div class="tip"><canvas id="picJump"></canvas><div><h2>Jump</h2><span id="howJump">Press <kbd>↑</kbd></span><br>Jump over holes and dogs</div></div>
             <div class="tip"><canvas id="picJug"></canvas><div><h2>Refill</h2>Grab water jugs<br>to fill your tank</div></div>
         </div>
             <div id="foot"><button id="aboutLink" class="link">What is AQI?</button><button id="go">Start driving</button></div>
@@ -186,7 +186,7 @@ const FIRES = {
 // heat = how strongly fires raise the AQI (1 = the full numbers above)
 const STAGES = [
     { name: 'Trash fires',    tip: 'Hold to spray',          goal: 5,  speed: 115, gap: 4.0, heat: .45, fires: ['trash'], road: [] },
-    { name: 'Bumpy road',     tip: 'Jump the potholes',      goal: 6,  speed: 130, gap: 3.5, heat: .55, fires: ['trash'], road: ['pothole'] },
+    { name: 'Bumpy road',     tip: 'Jump over the holes',     goal: 6,  speed: 130, gap: 3.5, heat: .55, fires: ['trash'], road: ['pothole'] },
     { name: 'Hot rooftops',   tip: 'Aim higher',             goal: 7,  speed: 145, gap: 3.1, heat: .7,  fires: ['trash', 'roof'], road: ['pothole'] },
     { name: 'Sleeping dogs',  tip: 'Let them lie: jump!',    goal: 8,  speed: 160, gap: 2.7, heat: .85, fires: ['trash', 'roof'], road: ['pothole', 'dog'] },
     { name: 'Burning season', tip: 'Soak the whole field',   goal: 10, speed: 175, gap: 2.4, heat: 1,   fires: ['trash', 'roof', 'field'], road: ['pothole', 'dog'] },
@@ -588,6 +588,21 @@ function drawBreak() {
     }
 }
 
+function drawPothole() {
+    // Broken edge of the road, then the dark hole, then dirt at the bottom
+    shape('#7d7671', -29, 5, -24, 0, -15, -1, -8, -4, 3, -2, 12, -4, 21, -1, 29, 4, 25, 10, 14, 11, 6, 14, -6, 12, -17, 13, -26, 10);
+    shape('#2a2523', -25, 5, -20, 1, -11, 1, -5, -1, 5, 0, 13, -1, 20, 2, 25, 5, 20, 9, 10, 9, 3, 11, -8, 10, -18, 10);
+    shape('#6b5a4c', -17, 7, -8, 4, 4, 5, 14, 4, 19, 7, 9, 8, 2, 10, -9, 9);
+    line('#3a3532', 1.5, 27, 3, 34, 1, 38, 2); line('#3a3532', 1.5, -26, 8, -33, 10, -36, 9);    // cracks
+    // Gravel: x, y, size, shade. Some in the hole, some kicked out onto the road
+    const shades = ['#a39a90', '#c4bbae', '#877d74'];
+    for (const [x, y, r, n] of [[-12, 7, 2.6, 0], [-5, 8, 1.8, 1], [2, 6.5, 3, 2], [9, 7.5, 2.2, 1], [14, 6, 1.6, 0], [-1, 9.5, 1.5, 0],
+                                [-31, 4, 2.4, 1], [-22, 13, 2, 0], [-35, 13, 1.4, 2], [18, 13.5, 2.6, 1], [31, 9, 2.2, 0], [37, 12, 1.5, 1], [8, 16, 1.5, 2], [25, -3, 1.6, 0]]) {
+        oval(x + .6, y + r * .6, r * 1.2, r * .6, '#0005');    // small shadow
+        shape(shades[n], x - r, y + r * .5, x - r * .7, y - r * .5, x + r * .2, y - r * .9, x + r, y - r * .2, x + r * .8, y + r * .6);
+    }
+}
+
 function drawItem(i) {
     c.save(); c.translate(i.x, i.y);
     if (i.type === 'jug') {    // 20 litre water bottle
@@ -596,8 +611,7 @@ function drawItem(i) {
         rect(-9, -22 + bob, 18, 24, '#2f9fe0'); rect(-4, -29 + bob, 8, 7, '#1b6fa8');
         rect(-9, -14 + bob, 18, 3, '#8fd3fa'); rect(-9, -6 + bob, 18, 3, '#8fd3fa');
     } else if (i.type === 'pothole') {
-        c.fillStyle = '#2a2523'; c.beginPath(); c.ellipse(0, 5, 26, 7, 0, 0, 7); c.fill();
-        c.fillStyle = '#6b5a4c'; c.beginPath(); c.ellipse(2, 7, 18, 4, 0, 0, 7); c.fill();
+        drawPothole();
     } else {
         c.scale(DOG_SIZE, DOG_SIZE); drawDog();
     }
