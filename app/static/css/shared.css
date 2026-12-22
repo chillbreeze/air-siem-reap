@@ -278,6 +278,17 @@ html[data-theme="light"] .nav-news.has-new {
     text-shadow: 0 0 6px rgba(3, 105, 161, 0.3);
 }
 
+/* PLAY glows orange while there is a new game (see news.js) */
+.nav-play.has-new {
+    color: #fdba74;
+    text-shadow: 0 0 10px rgba(249, 115, 22, 0.9);
+}
+
+html[data-theme="light"] .nav-play.has-new {
+    color: #c2410c;
+    text-shadow: 0 0 6px rgba(194, 65, 12, 0.3);
+}
+
 /* Four nav links + theme button: tighten the gaps a little on narrow phones */
 @media (max-width: 420px) {
     .nav-link + .nav-link {

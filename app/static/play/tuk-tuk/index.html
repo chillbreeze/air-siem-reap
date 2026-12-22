@@ -923,6 +923,8 @@ if (TOUCH) {
 let seen = false;
 try { seen = !!localStorage.getItem('tuktuk-seen-aqi'); } catch (e) {}
 showAbout(!seen);    // new players get the explanation first
+// Tell the site's menu that this visitor has seen the game, so PLAY stops glowing (see news.js)
+try { localStorage.setItem('playSeen', new Date().toISOString().slice(0, 10)); } catch (e) {}
 resize(); newGame(); loadLiveAqi(); requestAnimationFrame(frame);
 </script>
 </body>

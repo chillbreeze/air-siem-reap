@@ -46,3 +46,27 @@
         })
         .catch(function () {}); // if this fails, the page just shows no glow
 })();
+
+// Lights up the PLAY link in orange when a game is new, until this browser has opened it.
+// For a new game, set PLAY_NEW_SINCE to its launch date. The glow ends by itself after three weeks.
+(function () {
+    var PLAY_NEW_SINCE = "2026-12-22";
+    var PLAY_GLOW_DAYS = 21;
+
+    var link = document.querySelector(".nav-play");
+    if (!link) return;
+
+    function update() {
+        var lastPlayed = "";
+        try {
+            lastPlayed = localStorage.getItem("playSeen") || ""; // date saved by the game page
+        } catch (e) {}
+        var age = (Date.now() - Date.parse(PLAY_NEW_SINCE)) / 86400000; // in days
+        var glow = age < PLAY_GLOW_DAYS && lastPlayed < PLAY_NEW_SINCE;
+        link.classList.toggle("has-new", glow);
+        if (glow) link.setAttribute("aria-label", "Play, new game");
+        else link.removeAttribute("aria-label");
+    }
+    update();
+    window.addEventListener("pageshow", update); // also when coming back with the back button
+})();
