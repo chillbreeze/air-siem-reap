@@ -30,6 +30,15 @@ body {
 #levelBar { background: #22c55e; }
 #scoreBox { text-align: right; font-size: 13px; }
 #score { font-size: 28px; line-height: 1; }
+/* Computer screens: the game is drawn about twice as big there, so the top bar grows to match */
+@media (min-width: 900px) and (min-height: 500px) {
+    #hud { padding: 18px 26px; }
+    #levelBox { width: 280px; font-size: 22px; }
+    #level { font-size: 34px; line-height: 1.2; }
+    .bar { height: 20px; border-width: 3px; border-radius: 10px; margin: 4px 0; }
+    #scoreBox { font-size: 22px; }
+    #score { font-size: 56px; }
+}
 
 /* Start / pause / game over panel */
 #panel {
