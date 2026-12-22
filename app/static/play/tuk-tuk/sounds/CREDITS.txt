@@ -1,0 +1,13 @@
+Sounds used in Tuk-tuk Fire Patrol
+
+Horn: beep-beep.wav
+  "edited horn beep.wav" by Kibben, https://freesound.org/people/Kibben/sounds/23276/
+  License: Sampling Plus 1.0, https://creativecommons.org/licenses/sampling+/1.0/
+  This file is the original recording, renamed. In the game it is shortened and quieter.
+  The license asks for this credit, and doesn't allow selling copies or using it in advertising.
+
+Dog
+  "dog barking mono" by Brandon Morris (submitted by HaelDB), https://opengameart.org/content/dog-barking-mono
+  License: CC0 (no credit needed)
+
+All other sounds are made in code, in the game's index.html.
