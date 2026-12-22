@@ -84,6 +84,12 @@ def notrack():
     return send_from_directory('static/notrack', 'index.html')
 
 
+@app.route('/game/')
+def game():
+    """Tuk-tuk Fire Patrol game (not linked from the site or in the sitemap yet)."""
+    return send_from_directory('static/game', 'index.html')
+
+
 @app.route('/robots.txt')
 def robots():
     """Point crawlers to the sitemap.

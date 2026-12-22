@@ -12,7 +12,7 @@ body {
     font: 700 16px/1.35 "Trebuchet MS", system-ui, sans-serif; color: #fff;
     touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
 }
-@font-face { font-family: "Lilita One"; src: url(lilita-one.woff2) format("woff2"); font-display: swap; }
+@font-face { font-family: "Lilita One"; src: url(/static/fonts/lilita-one.woff2) format("woff2"), url(lilita-one.woff2) format("woff2"); font-display: swap; }
 #game { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
 [hidden] { display: none !important; }
 
@@ -150,8 +150,8 @@ button:focus-visible { outline: 3px solid #0369a1; outline-offset: 3px; }
             <p id="text">Put out the fires before the AQI hits 300!</p>
         <!-- The little pictures are drawn with the game's own art, see drawPictures() -->
         <div id="help">
-            <div class="tip"><canvas id="picSpray"></canvas><div><h2>Spray</h2><span id="howSpray">Hold <kbd>X</kbd> or <kbd>→</kbd></span><br>Longer goes farther</div></div>
-            <div class="tip"><canvas id="picJump"></canvas><div><h2>Jump</h2><span id="howJump">Press <kbd>Space</kbd></span><br>Hop potholes and dogs</div></div>
+            <div class="tip"><canvas id="picSpray"></canvas><div><h2>Spray</h2><span id="howSpray">Hold <kbd>Space</kbd></span><br>Longer goes farther</div></div>
+            <div class="tip"><canvas id="picJump"></canvas><div><h2>Jump</h2><span id="howJump">Press <kbd>↑</kbd></span><br>Hop potholes and dogs</div></div>
             <div class="tip"><canvas id="picJug"></canvas><div><h2>Refill</h2>Grab water jugs<br>to fill your tank</div></div>
         </div>
             <div id="foot"><button id="aboutLink" class="link">What is AQI?</button><button id="go">Start driving</button></div>
@@ -201,7 +201,7 @@ function stageFor(level) {
 const LEVEL_AQI_BONUS = 25;    // AQI removed for finishing a level
 const COUNTDOWN = 3;           // seconds counted down once the player says they're ready
 const FIRST_BREAK = 5;         // clear road before level 1; the last 3 seconds are the countdown
-const READY_DELAY = 0.8;       // ignore presses this soon after a level ends, in case of a leftover jump
+const READY_DELAY = 1.5;       // ignore presses this soon after a level ends, in case of leftover spraying
 const DOG_SIZE = 0.75;
 
 // Same AQI levels and colors as the dashboard
@@ -805,11 +805,17 @@ $('go').onclick = () => {
     mode = 'play'; $('panel').hidden = true; $('go').blur();
 };
 
-const JUMP_KEYS = ['Space', 'ArrowUp', 'KeyW'], SPRAY_KEYS = ['KeyX', 'ArrowRight', 'KeyD'];
+// Up arrow and Space are the ones in the instructions; the others are spares
+const JUMP_KEYS = ['ArrowUp', 'KeyW'], SPRAY_KEYS = ['Space', 'KeyX', 'ArrowRight', 'KeyD'];
 addEventListener('keydown', e => {
     if (mode !== 'play') return;    // leave the keyboard alone on menus
-    if (JUMP_KEYS.includes(e.code)) { e.preventDefault(); if (!e.repeat && !(e.code === 'Space' && ready())) jump(); }
-    if (SPRAY_KEYS.includes(e.code)) { e.preventDefault(); keys.spray = true; }
+    if (JUMP_KEYS.includes(e.code)) { e.preventDefault(); if (!e.repeat) jump(); }
+    if (SPRAY_KEYS.includes(e.code)) {
+        e.preventDefault();
+        if (e.repeat) return;                            // key held down: already spraying
+        if (e.code === 'Space' && ready()) return;       // between levels, Space starts the countdown
+        keys.spray = true;
+    }
     if (e.code === 'KeyP' || e.code === 'Escape') pause();
 });
 addEventListener('keyup', e => { if (SPRAY_KEYS.includes(e.code)) keys.spray = false; });
