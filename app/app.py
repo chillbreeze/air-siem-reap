@@ -696,19 +696,28 @@ def fix_image_links(body):
     """Point the image links Obsidian writes at /blog/images/ so they work on the site too:
       ![[chart.png]]  or  ![[chart.png|caption]]   ->  ![caption](/blog/images/chart.png)
       ![caption](images/chart.png)  or  (chart.png) ->  ![caption](/blog/images/chart.png)
-    Links that are already full addresses (starting with / or http) are left alone."""
+    Links that are already full addresses (starting with / or http) are left alone.
+    A number after the last | is Obsidian's way of setting a width in pixels, and works here too:
+      ![[chart.png|400]]  or  ![caption|400](chart.png)"""
+    def split_width(alt):
+        # 'caption|400' -> ('caption', '{width=400}'), which Markdown's 'extra' turns into <img width="400">
+        caption, _, width = alt.rpartition('|')
+        if width.strip().isdigit():
+            return caption.strip(), f'{{width={width.strip()}}}'
+        return alt.strip(), ''
+
     def wiki_image(match):
         name, _, alt = match.group(1).partition('|')
-        if alt.strip().isdigit():
-            alt = ''  # ![[chart.png|400]] is Obsidian's way of setting a width, not a caption
+        alt, width = split_width(alt)
         name = os.path.basename(name.strip())
-        return f'![{alt.strip()}](/blog/images/{quote(name)})'
+        return f'![{alt}](/blog/images/{quote(name)}){width}'
 
     def md_image(match):
         alt, target = match.group(1), match.group(2)
         if target.startswith(('/', 'http://', 'https://')):
             return match.group(0)
-        return f'![{alt}](/blog/images/{os.path.basename(target)})'
+        alt, width = split_width(alt)
+        return f'![{alt}](/blog/images/{os.path.basename(target)}){width}'
 
     body = re.sub(r'!\[\[([^\]]+)\]\]', wiki_image, body)
     return re.sub(r'!\[([^\]]*)\]\(([^)\s]+)\)', md_image, body)
