@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tuk-tuk Fire Patrol</title>
-<meta name="claude:search" content="A side-scrolling arcade game about air pollution. The player drives a tuk-tuk with a water cannon on its roof, jumps potholes and dogs, and sprays roadside fires to keep the Air Quality Index below 300. Levels start easy and add one new hazard at a time. The sky changes from blue to orange to purple as the air gets worse.">
+<meta name="claude:search" content="A side-scrolling arcade game about air pollution. It opens with a short explanation of what AQI means. The player drives a tuk-tuk with a water cannon on its roof, jumps potholes and dogs, and sprays roadside fires to keep the Air Quality Index below 300. Levels start easy and add one new hazard at a time. The sky changes from blue to orange to purple as the air gets worse.">
 <style>
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; overflow: hidden; background: #1d2a33; }
@@ -56,14 +56,21 @@ p { margin: 0 0 12px; font-size: 18px; }
 .tip div { padding: 0 8px; }
 kbd { display: inline-block; font: 700 13px/1 "Trebuchet MS", system-ui, sans-serif; padding: 4px 8px 5px; border-radius: 6px; background: #2b3a45; color: #fff; box-shadow: 0 2px 0 #10181f; }
 #foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px 22px; }
-#source { display: flex; align-items: center; gap: 10px; text-align: left; font-size: 14px; line-height: 1.25; }
-#sourceAqi { font: 400 28px/1 "Lilita One", "Trebuchet MS", sans-serif; padding: 7px 12px; border-radius: 10px; }
-#sourceNote { display: block; font-weight: 400; }
+/* "What is AQI?" screen */
+#about { display: grid; grid-template-columns: 1fr 1fr; grid-template-areas: "what why" "scale scale" "foot foot"; gap: 14px 24px; font-weight: 400; text-align: left; }
+#about h2 { margin: 0 0 4px; font: 400 23px/1.05 "Lilita One", "Trebuchet MS", sans-serif; color: #b03a08; }
+#what { grid-area: what; } #why { grid-area: why; } #scale { grid-area: scale; }
+#picAqi { display: block; width: 100%; height: 104px; border-radius: 12px 12px 0 0; }
+#levels { display: flex; flex-direction: row-reverse; height: 18px; position: relative; }
+#marker { position: absolute; top: -7px; width: 8px; height: 32px; margin-left: -4px; border-radius: 4px; background: #fff; border: 2px solid #1b1b1b; }
+#ends { display: flex; justify-content: space-between; font-size: 14px; font-weight: 700; margin-top: 8px; }
+#aboutFoot { grid-area: foot; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px 24px; font-weight: 700; }
 button {
     min-height: 52px; padding: 0 32px; border: 0; border-radius: 26px; background: #c2410c; color: #fff;
     font: 400 24px/1 "Lilita One", "Trebuchet MS", sans-serif; box-shadow: 0 5px 0 #7c1d06; cursor: pointer;
 }
 button:hover { background: #d9480f; }
+.link, .link:hover, .link:active { min-height: 44px; padding: 0 8px; background: none; box-shadow: none; color: #b03a08; font: inherit; text-decoration: underline; text-underline-offset: 3px; }
 button:active { transform: translateY(4px); box-shadow: 0 1px 0 #7c1d06; }
 button:focus-visible { outline: 3px solid #0369a1; outline-offset: 3px; }
 /* Phone held upright: two-line title, and the tips stack with the picture on the left */
@@ -74,7 +81,26 @@ button:focus-visible { outline: 3px solid #0369a1; outline-offset: 3px; }
     p { font-size: 16px; margin-bottom: 8px; }
     #help { grid-template-columns: 1fr; gap: 9px; margin-bottom: 11px; }
     #foot { gap: 9px; }
+    #about { grid-template-columns: 1fr; grid-template-areas: "what" "scale" "why" "foot"; gap: 11px; font-size: 15px; }
+    #about h2 { font-size: 21px; }
+    #picAqi { height: 84px; }
     .tip { display: grid; grid-template-columns: 42% 1fr; align-items: center; padding: 0; }
+}
+/* Short phone held upright */
+@media (max-width: 600px) and (max-height: 700px) and (orientation: portrait) {
+    #panel { --gap: 12px; padding: 8px 12px 16px; }
+    h1 { font-size: min(14vw, 9vh); }
+    #roof { height: 26px; }
+    #inside { padding-bottom: 10px; }
+    #about { font-size: 14px; line-height: 1.28; gap: 8px; }
+    #about h2 { font-size: 19px; margin-bottom: 2px; }
+    #picAqi { height: 62px; }
+    #ends { font-size: 13px; line-height: 1; }
+    #aboutFoot { gap: 6px 24px; }
+    p { font-size: 15px; }
+    #foot { flex-wrap: nowrap; justify-content: space-between; }
+    #foot button:not(.link) { padding: 0 20px; white-space: nowrap; }
+    button { min-height: 46px; font-size: 21px; }
 }
 /* Phone held sideways: squeeze everything a little */
 @media (max-height: 480px) {
@@ -85,6 +111,11 @@ button:focus-visible { outline: 3px solid #0369a1; outline-offset: 3px; }
     #inside { padding: 0 12px 10px; }
     p { font-size: 15px; margin-bottom: 6px; }
     #help { margin-bottom: 9px; }
+    #about { gap: 8px 20px; font-size: 14px; line-height: 1.3; }
+    #about h2 { font-size: 19px; }
+    #picAqi { height: 58px; }
+    #levels { height: 13px; } #marker { height: 27px; }
+    #ends { font-size: 13px; margin-top: 7px; line-height: 1; }
     .tip { padding-bottom: 5px; font-size: 13px; }
     .tip canvas { aspect-ratio: 16 / 7; }
     .tip h2 { font-size: 18px; margin-top: 4px; }
@@ -103,16 +134,27 @@ button:focus-visible { outline: 3px solid #0369a1; outline-offset: 3px; }
 <div id="panel">
     <h1 id="title"><span>Tuk-tuk</span> <span>Fire Patrol</span></h1>
     <div id="card"><div id="roof"></div><div id="inside">
-        <p id="text">Put out the fires before the AQI hits 300!</p>
+        <!-- First screen: what the AQI is. Shown once, then reachable from the link below -->
+        <div id="about" hidden>
+            <div id="what"><h2>What is AQI?</h2>The Air Quality Index tells you how clean or dirty the air is. Low is good. High means the air can make people sick.</div>
+            <div id="why"><h2>Where do you come in?</h2>Burning trash and fields fills the air with smoke, and the AQI climbs. Every fire you put out brings it back down. Grab your tuk-tuk and help clear the air!</div>
+            <div id="scale">
+                <canvas id="picAqi"></canvas>
+                <div id="levels"></div>
+                <div id="ends"><span>300+ Hazardous</span><span>Clean air 0</span></div>
+            </div>
+            <div id="aboutFoot"><span id="now"></span><button id="next">Next</button></div>
+        </div>
+        <!-- Second screen: how to play. Also used for paused and game over -->
+        <div id="howto">
+            <p id="text">Put out the fires before the AQI hits 300!</p>
         <!-- The little pictures are drawn with the game's own art, see drawPictures() -->
         <div id="help">
             <div class="tip"><canvas id="picSpray"></canvas><div><h2>Spray</h2><span id="howSpray">Hold <kbd>X</kbd> or <kbd>→</kbd></span><br>Longer goes farther</div></div>
             <div class="tip"><canvas id="picJump"></canvas><div><h2>Jump</h2><span id="howJump">Press <kbd>Space</kbd></span><br>Hop potholes and dogs</div></div>
             <div class="tip"><canvas id="picJug"></canvas><div><h2>Refill</h2>Grab water jugs<br>to fill your tank</div></div>
         </div>
-        <div id="foot">
-            <div id="source"><span id="sourceAqi"></span><span>Starting AQI<span id="sourceNote"></span></span></div>
-            <button id="go">Start driving</button>
+            <div id="foot"><button id="aboutLink" class="link">What is AQI?</button><button id="go">Start driving</button></div>
         </div>
     </div></div>
 </div>
@@ -658,6 +700,7 @@ function draw() {
 
 // The three small moving scenes on the start and pause cards
 function drawPictures() {
+    const gameClock = clock; clock = performance.now() / 1000;    // keep moving while the game is paused
     const game = c, saved = { y: g.y, vy: g.vy, water: g.water, slow: g.slow };
     const scene = (id, zoom, paint) => {
         const pic = $(id), dpr = Math.min(devicePixelRatio || 1, 2);
@@ -670,7 +713,7 @@ function drawPictures() {
         rect(0, 0, w / s, 90, '#a9dcf2'); rect(0, 52, w / s, 14, '#7fae4a');
         rect(0, 65, w / s, 4, '#b5683a'); rect(0, 68, w / s, 22, '#5b5653');
         c.translate(w / s / 2, 74); c.scale(zoom, zoom); c.translate(-TX, 0);    // x = TX is the middle
-        paint();
+        paint(w / s / zoom);     // tell it how wide the picture is
     };
     Object.assign(g, { y: 0, vy: 0, water: 80, slow: 0 });
 
@@ -696,7 +739,28 @@ function drawPictures() {
         drawTuk();
     });
 
-    Object.assign(g, saved); c = game;
+    // "What is AQI?": drive from the smoky end of the scale to the clean end, putting out fires
+    scene('picAqi', .5, wide => {
+        const smoke = c.createLinearGradient(TX + wide / 2, 0, TX - wide / 2, 0);
+        smoke.addColorStop(.15, '#6b2f2f00'); smoke.addColorStop(.6, '#a8553a99'); smoke.addColorStop(1, '#4a1f2aee');
+        rect(TX - wide / 2, -150, wide, 140, smoke);
+        const turn = Math.min(1, clock % 8 / 7), x = TX - wide * (.4 - .78 * turn);
+        g.water = 90 - 50 * turn;
+        let spray = false;
+        for (const [n, spot] of [-.12, .2].entries()) {
+            const f = { type: 'trash', x: TX + wide * spot, hp: 7, seed: n * 3 }, gap = f.x - x;
+            f.out = gap < 150; if (gap > 145 && gap < 230) spray = true;
+            drawFire(f);
+        }
+        c.translate(x - TX, 0);
+        drawTuk();
+        if (spray) for (let i = 0; i < 16; i++) {
+            const t = (i / 16 + clock * 1.1) % 1 * .8;
+            circle(TX + 6 + 200 * t, -86 - 180 * t + WATER_GRAVITY / 2 * t * t, 3.6, '#2ea8ee');
+        }
+    });
+
+    Object.assign(g, saved); c = game; clock = gameClock;
 }
 
 function drawHud() {
@@ -711,9 +775,17 @@ function drawHud() {
 // ---------------------------------------------------------------
 // SCREENS AND CONTROLS
 // ---------------------------------------------------------------
+// Switch the card between "What is AQI?" and the instructions
+function showAbout(on) { $('about').hidden = !on; $('howto').hidden = on; }
+$('aboutLink').onclick = () => { showAbout(true); $('next').focus(); };
+$('next').onclick = () => {
+    showAbout(false); $('go').focus();
+    try { localStorage.setItem('tuktuk-seen-aqi', '1'); } catch (e) {}
+};
 function showPanel(title, text, button, help) {
     $('title').textContent = title; $('text').textContent = text; $('go').textContent = button;
-    $('help').hidden = $('source').hidden = !help;
+    $('help').hidden = $('aboutLink').hidden = !help;
+    showAbout(false);
     $('panel').hidden = false;
 }
 function gameOver() {
@@ -760,19 +832,24 @@ addEventListener('resize', resize);
 // ---------------------------------------------------------------
 // Use the live sensor reading when the page runs on the dashboard's own site
 async function loadLiveAqi() {
-    let note = 'sample, sensor not connected';
+    let reading = SAMPLE_AQI, note = `Sample reading: ${SAMPLE_AQI}`;
     try {
         const data = await (await fetch('/api/sensors')).json();
         if (Number.isFinite(data.aqi)) {
+            reading = Math.round(data.aqi);
             // Keep the start between 20 and 200 so every day is playable
-            startAqi = clamp(Math.round(data.aqi), 20, 200);
-            note = 'from the live sensor';
+            startAqi = clamp(reading, 20, 200);
+            note = `Siem Reap right now: ${reading}`;
+            if (startAqi !== reading) note += ` (the game starts at ${startAqi})`;
         }
     } catch (e) {}
-    $('sourceNote').textContent = note;
-    $('sourceAqi').textContent = startAqi;
-    $('sourceAqi').style.background = LEVELS.find(l => startAqi <= l[0])[2];
-    $('sourceAqi').style.color = startAqi > 150 ? '#fff' : '#1b1b1b';
+    $('now').textContent = note;
+    // Color scale: one block per AQI level, dirty on the left and clean on the right, with a marker at the current reading
+    let from = 0;
+    $('levels').innerHTML = LEVELS.map(([to, , color]) => {
+        const size = Math.min(to, 340) - from; from = to;
+        return `<i style="flex:${size};background:${color}"></i>`;
+    }).join('') + `<b id="marker" style="left:${100 - clamp(reading, 4, 336) / 3.4}%"></b>`;
     if (mode === 'menu') g.aqi = startAqi;
 }
 
@@ -789,6 +866,9 @@ if (TOUCH) {
     $('howSpray').textContent = 'Hold the right side';
     $('howJump').textContent = 'Tap the left side';
 }
+let seen = false;
+try { seen = !!localStorage.getItem('tuktuk-seen-aqi'); } catch (e) {}
+showAbout(!seen);    // new players get the explanation first
 resize(); newGame(); loadLiveAqi(); requestAnimationFrame(frame);
 </script>
 </body>
