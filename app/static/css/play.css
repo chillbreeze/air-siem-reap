@@ -69,17 +69,6 @@
     outline-offset: 3px;
 }
 
-/* Small print under the button */
-.game .game-credit {
-    margin: 1.25rem 0 0;
-    font-size: 0.8rem;
-    line-height: 1.5;
-}
-
-.game-credit a {
-    color: inherit;
-}
-
 /* Read aloud by screen readers, but not shown */
 .sr-only {
     position: absolute;
