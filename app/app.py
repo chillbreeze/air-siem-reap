@@ -84,10 +84,23 @@ def notrack():
     return send_from_directory('static/notrack', 'index.html')
 
 
+@app.route('/play/tuk-tuk/')
+def play_tuktuk():
+    """Tuk-tuk Fire Patrol game."""
+    return send_from_directory('static/play/tuk-tuk', 'index.html')
+
+
+@app.route('/play/')
+def play():
+    """The nav's PLAY link. With only one game, go straight to it; later this can be a page listing the games.
+    302 = temporary, so browsers don't remember the redirect."""
+    return redirect('/play/tuk-tuk/', code=302)
+
+
 @app.route('/game/')
 def game():
-    """Tuk-tuk Fire Patrol game (not linked from the site or in the sitemap yet)."""
-    return send_from_directory('static/game', 'index.html')
+    """The game's first address: send old links to the new one (301 = moved for good)."""
+    return redirect('/play/tuk-tuk/', code=301)
 
 
 @app.route('/robots.txt')

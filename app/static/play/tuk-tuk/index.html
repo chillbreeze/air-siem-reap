@@ -82,7 +82,9 @@ button {
     font: 400 24px/1 "Lilita One", "Trebuchet MS", sans-serif; box-shadow: 0 5px 0 #7c1d06; cursor: pointer;
 }
 button:hover { background: #d9480f; }
-.link, .link:hover, .link:active { min-height: 44px; padding: 0 8px; background: none; box-shadow: none; color: #b03a08; font: inherit; text-decoration: underline; text-underline-offset: 3px; }
+#links { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 14px; }
+#links:not(:has(> :not([hidden]))) { display: none; }    /* nothing to show while paused */
+.link, .link:hover, .link:active { display: inline-flex; align-items: center; min-height: 44px; padding: 0 8px; background: none; box-shadow: none; color: #b03a08; font: inherit; text-decoration: underline; text-underline-offset: 3px; }
 button:active { transform: translateY(4px); box-shadow: 0 1px 0 #7c1d06; }
 button:focus-visible { outline: 3px solid #0369a1; outline-offset: 3px; }
 /* Phone held upright: two-line title, and the tips stack with the picture on the left */
@@ -90,6 +92,7 @@ button:focus-visible { outline: 3px solid #0369a1; outline-offset: 3px; }
     h1 { font-size: min(17vw, 11vh); }
     h1 span { display: block; }
     #inside { padding: 2px 14px 14px; }
+    #links { gap: 0 4px; } .link, .link:hover, .link:active { font-size: 14px; }
     p { font-size: 16px; margin-bottom: 8px; }
     #help { grid-template-columns: 1fr; gap: 9px; margin-bottom: 11px; }
     #about { grid-template-columns: 1fr; grid-template-areas: "what" "why" "scale" "now" "foot"; gap: 11px; font-size: 15px; }
@@ -166,7 +169,7 @@ button:focus-visible { outline: 3px solid #0369a1; outline-offset: 3px; }
             <div class="tip"><canvas id="picJump"></canvas><div><h2>Jump</h2><span id="howJump">Press <kbd>↑</kbd></span><br>Jump over holes and dogs</div></div>
             <div class="tip"><canvas id="picJug"></canvas><div><h2>Refill</h2>Grab water jugs<br>to fill your tank</div></div>
         </div>
-            <div id="foot"><button id="go">Start</button><button id="aboutLink" class="link">What is AQI?</button></div>
+            <div id="foot"><button id="go">Start</button><div id="links"><button id="aboutLink" class="link">What is AQI?</button><a id="homeLink" class="link" href="/">Back to air quality</a></div></div>
         </div>
     </div></div>
 </div>
@@ -816,6 +819,7 @@ $('next').onclick = () => {
 function showPanel(title, text, button, help) {
     $('title').textContent = title; $('text').textContent = text; $('go').textContent = button;
     $('help').hidden = !help;
+    $('homeLink').hidden = help;     // shown on game over, not while paused
     $('aboutLink').hidden = true;    // only on the opening screen, not in the middle of a game
     showAbout(false);
     $('panel').hidden = false;
