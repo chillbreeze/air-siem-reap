@@ -146,6 +146,28 @@
     text-decoration-color: var(--text-dim);
 }
 
+/* A link that looks like a button. In a post: [Text](/address/){.button} */
+.news-body a.button {
+    display: inline-block;
+    padding: 0.7rem 1.5rem;
+    border-radius: 999px;
+    background: #c2410c;
+    color: #ffffff;
+    font-size: 1.05rem;
+    font-weight: 700;
+    line-height: 1.4;
+    text-decoration: none;
+}
+
+.news-body a.button:hover {
+    background: #9a3412;
+}
+
+.news-body a.button:focus-visible {
+    outline: 3px solid #38bdf8;
+    outline-offset: 3px;
+}
+
 /* Screenshots (e.g. Grafana charts) fill the column width */
 .news-body img {
     display: block;
