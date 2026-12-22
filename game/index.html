@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Tuk-tuk fire patrol</title>
+<title>Tuk-tuk Fire Patrol</title>
 <meta name="claude:search" content="A side-scrolling arcade game about air pollution. The player drives a tuk-tuk with a water cannon on its roof, jumps potholes and dogs, and sprays roadside fires to keep the Air Quality Index below 300. Levels start easy and add one new hazard at a time. The sky changes from blue to orange to purple as the air gets worse.">
 <style>
 * { box-sizing: border-box; }
@@ -12,7 +12,9 @@ body {
     font: 700 16px/1.35 "Trebuchet MS", system-ui, sans-serif; color: #fff;
     touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
 }
-canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+@font-face { font-family: "Lilita One"; src: url(lilita-one.woff2) format("woff2"); font-display: swap; }
+#game { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+[hidden] { display: none !important; }
 
 /* Top bar: level progress on the left, score on the right.
    The AQI and water meters are drawn above the tuk-tuk in drawMeters() */
@@ -30,36 +32,90 @@ canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
 #score { font-size: 28px; line-height: 1; }
 
 /* Start / pause / game over panel */
-#panel { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; padding: 12px; background: #0f1c2466; }
-#panel[hidden] { display: none; }
-#card { background: #fff8e7; color: #2b2118; border-radius: 16px; padding: 18px 22px; width: 400px; max-width: 100%; max-height: 100%; overflow: auto; text-align: center; }
-h1 { margin: 0 0 6px; font-size: 28px; line-height: 1.05; }
-p { margin: 6px 0; font-weight: 400; }
-button {
-    margin-top: 8px; min-height: 48px; padding: 0 30px; border: 0; border-radius: 24px;
-    background: #c2410c; color: #fff; font: inherit; font-size: 18px; cursor: pointer;
+#panel {
+    position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    --gap: min(3.5vh, 28px); gap: var(--gap); padding: 12px; background: #0f1c2455; text-align: center;
 }
-button:focus-visible { outline: 3px solid #0369a1; outline-offset: 2px; }
+/* Sit above the middle: spare height is shared 1 part above, 3 parts below */
+#panel::before { content: ""; flex: 1; margin-bottom: calc(-1 * var(--gap)); }
+#panel::after { content: ""; flex: 3; margin-top: calc(-1 * var(--gap)); }
+/* Big title across the screen, sized to whichever of width or height is tighter */
+h1 {
+    margin: 0; font: 400 min(10vw, 19vh)/.95 "Lilita One", "Trebuchet MS", sans-serif; color: #ffd21f;
+    -webkit-text-stroke: .13em #7c1d06; paint-order: stroke fill; text-shadow: 0 .09em 0 #4a1003, 0 .16em .12em #0008;
+}
+/* The card is dressed like the tuk-tuk: green roof, yellow fringe, orange trim */
+#card { width: 720px; max-width: 100%; color: #2b2118; flex-shrink: 1; min-height: 0; overflow: auto; border-radius: 18px; box-shadow: 0 8px 0 #7c1d06, 0 14px 24px #0007; background: #fff3d1; border: 5px solid #c2410c; }
+#roof { height: 30px; background: radial-gradient(circle at 12px 0, #facc15 11px, #0000 12px) 0 16px / 24px 14px repeat-x, linear-gradient(#166534 16px, #0000 16px); }
+#inside { padding: 4px 18px 18px; }
+p { margin: 0 0 12px; font-size: 18px; }
+#help { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: 14px; }
+.tip { background: #fff; border-radius: 12px; overflow: hidden; padding-bottom: 8px; box-shadow: 0 3px 0 #e3cd95; font-size: 14px; font-weight: 400; line-height: 1.3; }
+.tip canvas { display: block; width: 100%; aspect-ratio: 16 / 9; }
+.tip h2 { margin: 6px 0 2px; font: 400 21px/1 "Lilita One", "Trebuchet MS", sans-serif; color: #b03a08; }
+.tip div { padding: 0 8px; }
+kbd { display: inline-block; font: 700 13px/1 "Trebuchet MS", system-ui, sans-serif; padding: 4px 8px 5px; border-radius: 6px; background: #2b3a45; color: #fff; box-shadow: 0 2px 0 #10181f; }
+#foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px 22px; }
+#source { display: flex; align-items: center; gap: 10px; text-align: left; font-size: 14px; line-height: 1.25; }
+#sourceAqi { font: 400 28px/1 "Lilita One", "Trebuchet MS", sans-serif; padding: 7px 12px; border-radius: 10px; }
+#sourceNote { display: block; font-weight: 400; }
+button {
+    min-height: 52px; padding: 0 32px; border: 0; border-radius: 26px; background: #c2410c; color: #fff;
+    font: 400 24px/1 "Lilita One", "Trebuchet MS", sans-serif; box-shadow: 0 5px 0 #7c1d06; cursor: pointer;
+}
+button:hover { background: #d9480f; }
+button:active { transform: translateY(4px); box-shadow: 0 1px 0 #7c1d06; }
+button:focus-visible { outline: 3px solid #0369a1; outline-offset: 3px; }
+/* Phone held upright: two-line title, and the tips stack with the picture on the left */
+@media (max-width: 600px) and (orientation: portrait) {
+    h1 { font-size: min(17vw, 11vh); }
+    h1 span { display: block; }
+    #inside { padding: 2px 14px 14px; }
+    p { font-size: 16px; margin-bottom: 8px; }
+    #help { grid-template-columns: 1fr; gap: 9px; margin-bottom: 11px; }
+    #foot { gap: 9px; }
+    .tip { display: grid; grid-template-columns: 42% 1fr; align-items: center; padding: 0; }
+}
+/* Phone held sideways: squeeze everything a little */
+@media (max-height: 480px) {
+    #panel { --gap: 8px; padding: 6px 12px 14px; }
+    h1 { font-size: min(9vw, 16vh); }
+    #card { width: 640px; }
+    #roof { height: 20px; background: radial-gradient(circle at 10px 0, #facc15 9px, #0000 10px) 0 7px / 20px 12px repeat-x, linear-gradient(#166534 7px, #0000 7px); }
+    #inside { padding: 0 12px 10px; }
+    p { font-size: 15px; margin-bottom: 6px; }
+    #help { margin-bottom: 9px; }
+    .tip { padding-bottom: 5px; font-size: 13px; }
+    .tip canvas { aspect-ratio: 16 / 7; }
+    .tip h2 { font-size: 18px; margin-top: 4px; }
+    button { min-height: 44px; font-size: 21px; }
+}
 </style>
 </head>
 <body>
-<canvas id="game" aria-label="Tuk-tuk fire patrol game"></canvas>
+<canvas id="game" aria-label="Tuk-tuk Fire Patrol game"></canvas>
 
 <div id="hud">
     <div id="levelBox"><div id="level"></div><div class="bar"><i id="levelBar"></i></div><span id="left"></span></div>
     <div id="scoreBox"><div id="score">0</div><span id="best"></span></div>
 </div>
 
-<div id="panel"><div id="card">
-    <h1 id="title">Tuk-tuk fire patrol</h1>
-    <p id="text">Put out the fires before the AQI hits 300.</p>
-    <p id="help"><b>Jump:</b> tap the left side, or Space<br>
-       <b>Spray:</b> hold the right side, or X / right arrow<br>
-       Hold longer to spray farther. Grab water jugs to refill.<br>
-       Each level adds something new.</p>
-    <p id="source"></p>
-    <button id="go">Start driving</button>
-</div></div>
+<div id="panel">
+    <h1 id="title"><span>Tuk-tuk</span> <span>Fire Patrol</span></h1>
+    <div id="card"><div id="roof"></div><div id="inside">
+        <p id="text">Put out the fires before the AQI hits 300!</p>
+        <!-- The little pictures are drawn with the game's own art, see drawPictures() -->
+        <div id="help">
+            <div class="tip"><canvas id="picSpray"></canvas><div><h2>Spray</h2><span id="howSpray">Hold <kbd>X</kbd> or <kbd>→</kbd></span><br>Longer goes farther</div></div>
+            <div class="tip"><canvas id="picJump"></canvas><div><h2>Jump</h2><span id="howJump">Press <kbd>Space</kbd></span><br>Hop potholes and dogs</div></div>
+            <div class="tip"><canvas id="picJug"></canvas><div><h2>Refill</h2>Grab water jugs<br>to fill your tank</div></div>
+        </div>
+        <div id="foot">
+            <div id="source"><span id="sourceAqi"></span><span>Starting AQI<span id="sourceNote"></span></span></div>
+            <button id="go">Start driving</button>
+        </div>
+    </div></div>
+</div>
 
 <script>
 // ---------------------------------------------------------------
@@ -129,7 +185,8 @@ const SKIES = [
 // SETUP
 // ---------------------------------------------------------------
 const $ = id => document.getElementById(id);
-const canvas = $('game'), c = canvas.getContext('2d');
+const canvas = $('game');
+let c = canvas.getContext('2d');    // drawPictures() briefly points this at the small pictures
 const rand = (a, b) => a + Math.random() * (b - a);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
@@ -585,7 +642,7 @@ function draw() {
     for (const b of g.bits) circle(b.x, b.y, b.r, b.color);
 
     rect(0, -GY, W, H, rgb(low, haze * .22));                          // smoke over everything
-    if (mode !== 'menu') drawMeters();
+    if (mode === 'play') drawMeters();
     c.textAlign = 'center'; c.font = 'bold 15px "Trebuchet MS", sans-serif'; c.lineJoin = 'round';
     for (const t of g.texts) {
         c.globalAlpha = clamp(t.life * 2, 0, 1);
@@ -599,7 +656,51 @@ function draw() {
     if (mode === 'play') drawBreak();
 }
 
+// The three small moving scenes on the start and pause cards
+function drawPictures() {
+    const game = c, saved = { y: g.y, vy: g.vy, water: g.water, slow: g.slow };
+    const scene = (id, zoom, paint) => {
+        const pic = $(id), dpr = Math.min(devicePixelRatio || 1, 2);
+        const w = Math.round(pic.clientWidth * dpr), h = Math.round(pic.clientHeight * dpr);
+        if (!w) return;
+        if (pic.width !== w || pic.height !== h) { pic.width = w; pic.height = h; }
+        c = pic.getContext('2d');
+        const s = h / 90;    // every picture is 90 units tall, with the road at 74
+        c.setTransform(s, 0, 0, s, 0, 0);
+        rect(0, 0, w / s, 90, '#a9dcf2'); rect(0, 52, w / s, 14, '#7fae4a');
+        rect(0, 65, w / s, 4, '#b5683a'); rect(0, 68, w / s, 22, '#5b5653');
+        c.translate(w / s / 2, 74); c.scale(zoom, zoom); c.translate(-TX, 0);    // x = TX is the middle
+        paint();
+    };
+    Object.assign(g, { y: 0, vy: 0, water: 80, slow: 0 });
+
+    scene('picSpray', .5, () => {
+        const fire = { type: 'trash', x: TX + 92, hp: 5, seed: 1 };
+        c.translate(-55, 0); fire.x += 55; drawFire(fire); drawTuk();
+        for (let i = 0; i < 16; i++) {    // drops looping along one arc from the nozzle to the fire
+            const t = (i / 16 + clock * 1.1) % 1 * .8;
+            circle(TX + 6 + 177 * t, -86 - 180 * t + WATER_GRAVITY / 2 * t * t, 3.6, '#2ea8ee');
+        }
+    });
+    scene('picJump', .5, () => {
+        const turn = clock % 1.8 / 1.8, t = (turn - .25) / .5;    // in the air for the middle half
+        if (t > 0 && t < 1) { g.y = -170 * t * (1 - t); g.vy = (t - .5) * 700; }
+        drawItem({ type: 'pothole', x: TX + (.5 - turn) * 420, y: 0 });
+        drawTuk();
+    });
+    g.y = g.vy = 0;
+    scene('picJug', .5, () => {
+        const turn = clock % 2 / 2;
+        g.water = turn < .68 ? 25 : 90;    // the tank fills when the jug is picked up
+        if (turn < .68) drawItem({ type: 'jug', x: TX + 200 - turn * 210, y: -4 });
+        drawTuk();
+    });
+
+    Object.assign(g, saved); c = game;
+}
+
 function drawHud() {
+    $('hud').hidden = !$('panel').hidden;    // the big title needs the space
     $('level').textContent = 'Level ' + g.level;
     $('left').textContent = g.left + (g.left === 1 ? ' fire to go' : ' fires to go');
     $('levelBar').style.width = (1 - g.left / g.stage.goal) * 100 + '%';
@@ -659,16 +760,19 @@ addEventListener('resize', resize);
 // ---------------------------------------------------------------
 // Use the live sensor reading when the page runs on the dashboard's own site
 async function loadLiveAqi() {
-    let note = `Starting AQI: ${SAMPLE_AQI} (sample, live sensor not connected)`;
+    let note = 'sample, sensor not connected';
     try {
         const data = await (await fetch('/api/sensors')).json();
         if (Number.isFinite(data.aqi)) {
             // Keep the start between 20 and 200 so every day is playable
             startAqi = clamp(Math.round(data.aqi), 20, 200);
-            note = `Starting AQI: ${startAqi}, from the live sensor`;
+            note = 'from the live sensor';
         }
     } catch (e) {}
-    $('source').textContent = note;
+    $('sourceNote').textContent = note;
+    $('sourceAqi').textContent = startAqi;
+    $('sourceAqi').style.background = LEVELS.find(l => startAqi <= l[0])[2];
+    $('sourceAqi').style.color = startAqi > 150 ? '#fff' : '#1b1b1b';
     if (mode === 'menu') g.aqi = startAqi;
 }
 
@@ -678,7 +782,12 @@ function frame(now) {
     if (mode === 'play') { clock += dt; update(dt); }
     else if (mode === 'menu') { clock += dt; g.dist += 60 * dt; }   // scenery drifts behind the menu
     draw(); drawHud();
+    if (!$('panel').hidden) drawPictures();
     requestAnimationFrame(frame);
+}
+if (TOUCH) {
+    $('howSpray').textContent = 'Hold the right side';
+    $('howJump').textContent = 'Tap the left side';
 }
 resize(); newGame(); loadLiveAqi(); requestAnimationFrame(frame);
 </script>
