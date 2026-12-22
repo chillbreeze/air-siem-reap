@@ -64,16 +64,19 @@ p { margin: 0 0 12px; font-size: 18px; }
 .tip h2 { margin: 6px 0 2px; font: 400 21px/1 "Lilita One", "Trebuchet MS", sans-serif; color: #b03a08; }
 .tip div { padding: 0 8px; }
 kbd { display: inline-block; font: 700 13px/1 "Trebuchet MS", system-ui, sans-serif; padding: 4px 8px 5px; border-radius: 6px; background: #2b3a45; color: #fff; box-shadow: 0 2px 0 #10181f; }
-#foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px 22px; }
+#foot { display: flex; flex-direction: column; align-items: center; gap: 6px; }
 /* "What is AQI?" screen */
-#about { display: grid; grid-template-columns: 1fr 1fr; grid-template-areas: "what why" "scale scale" "foot foot"; gap: 14px 24px; font-weight: 400; text-align: left; }
+#about { display: grid; grid-template-columns: 1fr 1fr; grid-template-areas: "now now" "what why" "scale scale" "foot foot"; gap: 14px 24px; font-weight: 400; text-align: left; }
 #about h2 { margin: 0 0 4px; font: 400 23px/1.05 "Lilita One", "Trebuchet MS", sans-serif; color: #b03a08; }
+#now { grid-area: now; text-align: center; font: 400 26px/1.1 "Lilita One", "Trebuchet MS", sans-serif; }
+#now b { display: inline-block; font-weight: 400; padding: 4px 11px; border-radius: 9px; }
+#now small { display: block; font: 400 14px/1.3 "Trebuchet MS", system-ui, sans-serif; }
 #what { grid-area: what; } #why { grid-area: why; } #scale { grid-area: scale; }
 #picAqi { display: block; width: 100%; height: 104px; border-radius: 12px 12px 0 0; }
-#levels { display: flex; flex-direction: row-reverse; height: 18px; position: relative; }
+#levels { display: flex; height: 18px; position: relative; }
 #marker { position: absolute; top: -7px; width: 8px; height: 32px; margin-left: -4px; border-radius: 4px; background: #fff; border: 2px solid #1b1b1b; }
 #ends { display: flex; justify-content: space-between; font-size: 14px; font-weight: 700; margin-top: 8px; }
-#aboutFoot { grid-area: foot; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px 24px; font-weight: 700; }
+#aboutFoot { grid-area: foot; text-align: center; }
 button {
     min-height: 52px; padding: 0 32px; border: 0; border-radius: 26px; background: #c2410c; color: #fff;
     font: 400 24px/1 "Lilita One", "Trebuchet MS", sans-serif; box-shadow: 0 5px 0 #7c1d06; cursor: pointer;
@@ -89,8 +92,7 @@ button:focus-visible { outline: 3px solid #0369a1; outline-offset: 3px; }
     #inside { padding: 2px 14px 14px; }
     p { font-size: 16px; margin-bottom: 8px; }
     #help { grid-template-columns: 1fr; gap: 9px; margin-bottom: 11px; }
-    #foot { gap: 9px; }
-    #about { grid-template-columns: 1fr; grid-template-areas: "what" "scale" "why" "foot"; gap: 11px; font-size: 15px; }
+    #about { grid-template-columns: 1fr; grid-template-areas: "now" "what" "scale" "why" "foot"; gap: 11px; font-size: 15px; }
     #about h2 { font-size: 21px; }
     #picAqi { height: 84px; }
     .tip { display: grid; grid-template-columns: 42% 1fr; align-items: center; padding: 0; }
@@ -105,28 +107,28 @@ button:focus-visible { outline: 3px solid #0369a1; outline-offset: 3px; }
     #about h2 { font-size: 19px; margin-bottom: 2px; }
     #picAqi { height: 62px; }
     #ends { font-size: 13px; line-height: 1; }
-    #aboutFoot { gap: 6px 24px; }
+    #now { font-size: 22px; }
     p { font-size: 15px; }
-    #foot { flex-wrap: nowrap; justify-content: space-between; }
-    #foot button:not(.link) { padding: 0 20px; white-space: nowrap; }
     button { min-height: 46px; font-size: 21px; }
 }
 /* Phone held sideways: squeeze everything a little */
 @media (max-height: 480px) {
     #panel { --gap: 8px; padding: 6px 12px 14px; }
-    h1 { font-size: min(9vw, 16vh); }
+    h1 { font-size: min(9vw, 12.5vh); }
     #card { width: 640px; }
     #roof { height: 20px; background: radial-gradient(circle at 10px 0, #facc15 9px, #0000 10px) 0 7px / 20px 12px repeat-x, linear-gradient(#166534 7px, #0000 7px); }
     #inside { padding: 0 12px 10px; }
     p { font-size: 15px; margin-bottom: 6px; }
     #help { margin-bottom: 9px; }
-    #about { gap: 8px 20px; font-size: 14px; line-height: 1.3; }
+    #about { gap: 6px 20px; font-size: 14px; line-height: 1.25; }
+    #now { font-size: 19px; } #now b { padding: 2px 9px; } #now small { display: inline; }
+    #foot { gap: 1px; } .link, .link:hover, .link:active { min-height: 28px; font-size: 14px; }
     #about h2 { font-size: 19px; }
-    #picAqi { height: 58px; }
+    #picAqi { height: 46px; }
     #levels { height: 13px; } #marker { height: 27px; }
     #ends { font-size: 13px; margin-top: 7px; line-height: 1; }
     .tip { padding-bottom: 5px; font-size: 13px; }
-    .tip canvas { aspect-ratio: 16 / 7; }
+    .tip canvas { aspect-ratio: 16 / 6; }
     .tip h2 { font-size: 18px; margin-top: 4px; }
     button { min-height: 44px; font-size: 21px; }
 }
@@ -145,14 +147,15 @@ button:focus-visible { outline: 3px solid #0369a1; outline-offset: 3px; }
     <div id="card"><div id="roof"></div><div id="inside">
         <!-- First screen: what the AQI is. Shown once, then reachable from the link below -->
         <div id="about" hidden>
+            <div id="now"></div>
             <div id="what"><h2>What is AQI?</h2>The Air Quality Index tells you how clean or dirty the air is. Low is good. High means the air can make people sick.</div>
             <div id="why"><h2>Where do you come in?</h2>Burning trash and fields fills the air with smoke, and the AQI climbs. Every fire you put out brings it back down. Grab your tuk-tuk and help clear the air!</div>
             <div id="scale">
                 <canvas id="picAqi"></canvas>
                 <div id="levels"></div>
-                <div id="ends"><span>300+ Hazardous</span><span>Clean air 0</span></div>
+                <div id="ends"><span>0 Clean air</span><span>Hazardous 300+</span></div>
             </div>
-            <div id="aboutFoot"><span id="now"></span><button id="next">Next</button></div>
+            <div id="aboutFoot"><button id="next">How to play</button></div>
         </div>
         <!-- Second screen: how to play. Also used for paused and game over -->
         <div id="howto">
@@ -163,7 +166,7 @@ button:focus-visible { outline: 3px solid #0369a1; outline-offset: 3px; }
             <div class="tip"><canvas id="picJump"></canvas><div><h2>Jump</h2><span id="howJump">Press <kbd>↑</kbd></span><br>Jump over holes and dogs</div></div>
             <div class="tip"><canvas id="picJug"></canvas><div><h2>Refill</h2>Grab water jugs<br>to fill your tank</div></div>
         </div>
-            <div id="foot"><button id="aboutLink" class="link">What is AQI?</button><button id="go">Start driving</button></div>
+            <div id="foot"><button id="go">Start</button><button id="aboutLink" class="link">What is AQI?</button></div>
         </div>
     </div></div>
 </div>
@@ -768,12 +771,11 @@ function drawPictures() {
         drawTuk();
     });
 
-    // "What is AQI?": drive from the smoky end of the scale to the clean end, putting out fires
+    // "What is AQI?": drive along putting out fires, and the air clears
     scene('picAqi', .5, wide => {
-        const smoke = c.createLinearGradient(TX + wide / 2, 0, TX - wide / 2, 0);
-        smoke.addColorStop(.15, '#6b2f2f00'); smoke.addColorStop(.6, '#a8553a99'); smoke.addColorStop(1, '#4a1f2aee');
-        rect(TX - wide / 2, -150, wide, 140, smoke);
         const turn = Math.min(1, clock % 8 / 7), x = TX - wide * (.4 - .78 * turn);
+        // The sky starts out smoky and clears as the fires go out
+        c.globalAlpha = .85 * (1 - turn); rect(TX - wide / 2, -150, wide, 140, '#6b3034'); c.globalAlpha = 1;
         g.water = 90 - 50 * turn;
         let spray = false;
         for (const [n, spot] of [-.12, .2].entries()) {
@@ -813,7 +815,8 @@ $('next').onclick = () => {
 };
 function showPanel(title, text, button, help) {
     $('title').textContent = title; $('text').textContent = text; $('go').textContent = button;
-    $('help').hidden = $('aboutLink').hidden = !help;
+    $('help').hidden = !help;
+    $('aboutLink').hidden = true;    // only on the opening screen, not in the middle of a game
     showAbout(false);
     $('panel').hidden = false;
 }
@@ -867,27 +870,36 @@ addEventListener('resize', resize);
 // ---------------------------------------------------------------
 // Use the live sensor reading when the page runs on the dashboard's own site
 async function loadLiveAqi() {
-    let reading = SAMPLE_AQI, note = `Current AQI: ${SAMPLE_AQI}`;    // stand-in number for test copies
+    let reading = SAMPLE_AQI;    // stand-in number for test copies
     // On the real site, never show the stand-in as if it were a real reading
-    const realSite = location.hostname.endsWith('siemreap.cloud');
-    if (realSite) { reading = null; note = 'Current AQI: not available'; }
+    if (location.hostname.endsWith('siemreap.cloud')) reading = null;
     try {
         const data = await (await fetch('/api/sensors')).json();
         if (Number.isFinite(data.aqi)) {
             reading = Math.round(data.aqi);
-            // Keep the start between 20 and 200 so every day is playable
-            startAqi = clamp(reading, 20, 200);
-            note = `Current AQI: ${reading}`;
-            if (startAqi !== reading) note += ` (the game starts at ${startAqi})`;
+            startAqi = clamp(reading, 20, 200);    // so every day is playable
         }
     } catch (e) {}
-    $('now').textContent = note;
-    // Color scale: one block per AQI level, dirty on the left and clean on the right, with a marker at the current reading
+    // "Current AQI: 64", with the number in its level's color
+    $('now').textContent = 'Current AQI: ' + (reading === null ? 'not available' : '');
+    if (reading !== null) {
+        const number = document.createElement('b');
+        number.textContent = reading;
+        number.style.background = LEVELS.find(l => reading <= l[0])[2];
+        number.style.color = reading > 150 ? '#fff' : '#1b1b1b';
+        $('now').append(number);
+        if (startAqi !== reading) {
+            const extra = document.createElement('small');
+            extra.textContent = ` (the game starts at ${startAqi})`;
+            $('now').append(extra);
+        }
+    }
+    // Color scale: one block per AQI level, clean on the left and dirty on the right, with a marker at the current reading
     let from = 0;
     $('levels').innerHTML = LEVELS.map(([to, , color]) => {
         const size = Math.min(to, 340) - from; from = to;
         return `<i style="flex:${size};background:${color}"></i>`;
-    }).join('') + (reading === null ? '' : `<b id="marker" style="left:${100 - clamp(reading, 4, 336) / 3.4}%"></b>`);
+    }).join('') + (reading === null ? '' : `<b id="marker" style="left:${clamp(reading, 4, 336) / 3.4}%"></b>`);
     if (mode === 'menu') g.aqi = startAqi;
 }
 
