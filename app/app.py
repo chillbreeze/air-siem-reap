@@ -8,7 +8,7 @@ import os
 import re
 import time
 from urllib.parse import quote
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from flask import Flask, abort, jsonify, redirect, request, send_from_directory, render_template_string
 from influxdb_client import InfluxDBClient
 import markdown
@@ -26,6 +26,12 @@ INFLUX_BUCKET = os.environ.get('INFLUX_BUCKET', 'home')
 CACHE_CURRENT = 30      # latest readings
 CACHE_HISTORY = 300     # 24h / 7d / 30d charts and min/max
 CACHE_SLOW = 3600       # heatmap and period comparisons
+
+# Siem Reap time (UTC+7, no daylight saving). The server and InfluxDB run on UTC,
+# so days have to be cut at local midnight for the daily charts and heatmap to be right.
+LOCAL_TZ = timezone(timedelta(hours=7))
+# Flux: one value per local day (local midnight = 17:00 UTC the day before), labelled by the day's start
+DAILY_WINDOW = 'every: 1d, offset: -7h, createEmpty: false, timeSrc: "_start"'
 
 # Simple in-memory cache: {name: (time saved, result)}
 _cache = {}
@@ -368,154 +374,58 @@ INFLUX_ENTITIES = {
 
 @app.route('/api/history7d/<entity_key>')
 def get_history7d(entity_key):
-    """Fetch 7 days of daily high and low for a sensor from InfluxDB."""
-    entry = INFLUX_ENTITIES.get(entity_key)
-    if not entry:
-        return jsonify({'error': 'Unknown entity'}), 404
-
-    measurement, entity_id = entry
-
-    if entity_id is None:
-        base_query = f'''
-from(bucket: "{INFLUX_BUCKET}")
-  |> range(start: -7d)
-  |> filter(fn: (r) => r["_measurement"] == "{measurement}")
-  |> filter(fn: (r) => r["_field"] == "value")
-'''
-    else:
-        base_query = f'''
-from(bucket: "{INFLUX_BUCKET}")
-  |> range(start: -7d)
-  |> filter(fn: (r) => r["_measurement"] == "{measurement}")
-  |> filter(fn: (r) => r["entity_id"] == "{entity_id}")
-  |> filter(fn: (r) => r["_field"] == "value")
-'''
-
-    max_query = base_query + '  |> aggregateWindow(every: 1d, fn: max, createEmpty: false)'
-    min_query = base_query + '  |> aggregateWindow(every: 1d, fn: min, createEmpty: false)'
-    avg_query = base_query + '  |> aggregateWindow(every: 1d, fn: mean, createEmpty: false)'
-
-    def fetch():
-        with InfluxDBClient(url=INFLUX_URL, token=INFLUX_TOKEN, org=INFLUX_ORG) as client:
-            qapi = client.query_api()
-            max_result = qapi.query(max_query)
-            min_result = qapi.query(min_query)
-            avg_result = qapi.query(avg_query)
-
-        days = {}
-        for table in max_result:
-            for record in table.records:
-                val = record.get_value()
-                if val is None:
-                    continue
-                date = record.get_time().strftime('%Y-%m-%d')
-                days.setdefault(date, {})['high'] = round(val, 1)
-
-        for table in min_result:
-            for record in table.records:
-                val = record.get_value()
-                if val is None:
-                    continue
-                date = record.get_time().strftime('%Y-%m-%d')
-                days.setdefault(date, {})['low'] = round(val, 1)
-
-        for table in avg_result:
-            for record in table.records:
-                val = record.get_value()
-                if val is None:
-                    continue
-                date = record.get_time().strftime('%Y-%m-%d')
-                days.setdefault(date, {})['avg'] = round(val, 1)
-
-        points = [
-            {'date': date, 'high': v['high'], 'low': v['low'], 'avg': v.get('avg')}
-            for date, v in days.items()
-            if 'high' in v and 'low' in v
-        ]
-        points.sort(key=lambda p: p['date'])
-        return points
-
-    try:
-        return jsonify(cached(f'history7d:{entity_key}', CACHE_HISTORY, fetch))
-    except Exception as e:
-        app.logger.error(f'InfluxDB 7d error for {entity_key}: {e}')
-        return jsonify({'error': 'Failed to fetch 7-day history'}), 500
+    """Daily high, low and average for the last 7 days, today included."""
+    return daily_history(entity_key, 7)
 
 
 @app.route('/api/history30d/<entity_key>')
 def get_history30d(entity_key):
-    """Fetch 30 days of daily high, low, and avg for a sensor from InfluxDB."""
+    """Daily high, low and average for the last 30 days, today included."""
+    return daily_history(entity_key, 30)
+
+
+def daily_history(entity_key, num_days):
+    """Fetch the daily high, low and average for a sensor. Days run midnight to midnight in Siem Reap."""
     entry = INFLUX_ENTITIES.get(entity_key)
     if not entry:
         return jsonify({'error': 'Unknown entity'}), 404
 
     measurement, entity_id = entry
-
-    if entity_id is None:
-        base_query = f'''
-from(bucket: "{INFLUX_BUCKET}")
-  |> range(start: -30d)
-  |> filter(fn: (r) => r["_measurement"] == "{measurement}")
-  |> filter(fn: (r) => r["_field"] == "value")
-'''
-    else:
-        base_query = f'''
-from(bucket: "{INFLUX_BUCKET}")
-  |> range(start: -30d)
-  |> filter(fn: (r) => r["_measurement"] == "{measurement}")
-  |> filter(fn: (r) => r["entity_id"] == "{entity_id}")
-  |> filter(fn: (r) => r["_field"] == "value")
-'''
-
-    max_query = base_query + '  |> aggregateWindow(every: 1d, fn: max, createEmpty: false)'
-    min_query = base_query + '  |> aggregateWindow(every: 1d, fn: min, createEmpty: false)'
-    avg_query = base_query + '  |> aggregateWindow(every: 1d, fn: mean, createEmpty: false)'
+    entity_filter = f'  |> filter(fn: (r) => r["entity_id"] == "{entity_id}")\n' if entity_id else ''
 
     def fetch():
+        # Start at local midnight, so the first day is a full one
+        midnight = datetime.now(LOCAL_TZ).replace(hour=0, minute=0, second=0, microsecond=0)
+        start = midnight - timedelta(days=num_days - 1)
+        days = {}
         with InfluxDBClient(url=INFLUX_URL, token=INFLUX_TOKEN, org=INFLUX_ORG) as client:
             qapi = client.query_api()
-            max_result = qapi.query(max_query)
-            min_result = qapi.query(min_query)
-            avg_result = qapi.query(avg_query)
+            for name, fn in (('high', 'max'), ('low', 'min'), ('avg', 'mean')):
+                query = f'''
+from(bucket: "{INFLUX_BUCKET}")
+  |> range(start: {start.isoformat()})
+  |> filter(fn: (r) => r["_measurement"] == "{measurement}")
+{entity_filter}  |> filter(fn: (r) => r["_field"] == "value")
+  |> aggregateWindow(fn: {fn}, {DAILY_WINDOW})
+'''
+                for table in qapi.query(query):
+                    for record in table.records:
+                        if record.get_value() is None:
+                            continue
+                        date = record.get_time().astimezone(LOCAL_TZ).strftime('%Y-%m-%d')
+                        days.setdefault(date, {})[name] = round(record.get_value(), 1)
 
-        days = {}
-        for table in max_result:
-            for record in table.records:
-                val = record.get_value()
-                if val is None:
-                    continue
-                date = record.get_time().strftime('%Y-%m-%d')
-                days.setdefault(date, {})['high'] = round(val, 1)
-
-        for table in min_result:
-            for record in table.records:
-                val = record.get_value()
-                if val is None:
-                    continue
-                date = record.get_time().strftime('%Y-%m-%d')
-                days.setdefault(date, {})['low'] = round(val, 1)
-
-        for table in avg_result:
-            for record in table.records:
-                val = record.get_value()
-                if val is None:
-                    continue
-                date = record.get_time().strftime('%Y-%m-%d')
-                days.setdefault(date, {})['avg'] = round(val, 1)
-
-        points = [
+        return [
             {'date': date, 'high': v['high'], 'low': v['low'], 'avg': v.get('avg')}
-            for date, v in days.items()
+            for date, v in sorted(days.items())
             if 'high' in v and 'low' in v
         ]
-        points.sort(key=lambda p: p['date'])
-        return points
 
     try:
-        return jsonify(cached(f'history30d:{entity_key}', CACHE_HISTORY, fetch))
+        return jsonify(cached(f'history{num_days}d:{entity_key}', CACHE_HISTORY, fetch))
     except Exception as e:
-        app.logger.error(f'InfluxDB 30d error for {entity_key}: {e}')
-        return jsonify({'error': 'Failed to fetch 30-day history'}), 500
+        app.logger.error(f'InfluxDB {num_days}d error for {entity_key}: {e}')
+        return jsonify({'error': f'Failed to fetch {num_days}-day history'}), 500
 
 
 @app.route('/api/heatmap/<entity_key>')
@@ -525,12 +435,13 @@ def get_heatmap(entity_key):
     if not entry:
         return jsonify({'error': 'Unknown entity'}), 404
 
-    year = request.args.get('year', type=int, default=datetime.now().year)
+    this_year = datetime.now(LOCAL_TZ).year
+    year = request.args.get('year', type=int, default=this_year)
     # Only allow sensible years, so random ?year= values can't fill up the cache
-    if not 2020 <= year <= datetime.now().year:
+    if not 2020 <= year <= this_year:
         return jsonify({'error': 'Invalid year'}), 400
-    range_start = f'{year}-01-01T00:00:00Z'
-    range_stop = f'{year + 1}-01-01T00:00:00Z'
+    range_start = f'{year}-01-01T00:00:00+07:00'
+    range_stop = f'{year + 1}-01-01T00:00:00+07:00'
 
     measurement, entity_id = entry
 
@@ -540,7 +451,7 @@ from(bucket: "{INFLUX_BUCKET}")
   |> range(start: {range_start}, stop: {range_stop})
   |> filter(fn: (r) => r["_measurement"] == "{measurement}")
   |> filter(fn: (r) => r["_field"] == "value")
-  |> aggregateWindow(every: 1d, fn: mean, createEmpty: false)
+  |> aggregateWindow(fn: mean, {DAILY_WINDOW})
 '''
     else:
         query = f'''
@@ -549,7 +460,7 @@ from(bucket: "{INFLUX_BUCKET}")
   |> filter(fn: (r) => r["_measurement"] == "{measurement}")
   |> filter(fn: (r) => r["entity_id"] == "{entity_id}")
   |> filter(fn: (r) => r["_field"] == "value")
-  |> aggregateWindow(every: 1d, fn: mean, createEmpty: false)
+  |> aggregateWindow(fn: mean, {DAILY_WINDOW})
 '''
 
     def fetch():
@@ -564,7 +475,7 @@ from(bucket: "{INFLUX_BUCKET}")
                 if val is None:
                     continue
                 points.append({
-                    'date': record.get_time().strftime('%Y-%m-%d'),
+                    'date': record.get_time().astimezone(LOCAL_TZ).strftime('%Y-%m-%d'),
                     'value': round(val, 1),
                 })
 
@@ -749,7 +660,7 @@ def render_news(post=None, posts=None):
         # 'extra' adds tables and fenced code blocks to plain Markdown
         body_html = markdown.markdown(fix_image_links(post['body']), extensions=['extra'])
     else:
-        title = 'News'
+        title = 'Blog'
         description = 'News and findings from the Siem Reap air quality monitor.'
         url = f"{BASE_URL}/blog/"
         body_html = None
