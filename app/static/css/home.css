@@ -132,7 +132,8 @@ html[data-theme="light"] {
     background: var(--hover-bg);
 }
 
-/* Chevron on the right, vertically centred, to show the card opens a detail page */
+/* Chevron on the right, vertically centred, to show the card opens a detail page.
+   Touchscreens only: with a mouse, the hover colour and the hint are enough (see below) */
 .metric-link,
 .hero-link {
     position: relative;
@@ -149,15 +150,6 @@ html[data-theme="light"] {
     border-top: 2px solid var(--chevron);
     border-right: 2px solid var(--chevron);
     transform: translateY(-50%) rotate(45deg);
-    transition:
-        border-color 0.2s,
-        transform 0.2s;
-}
-
-.metric-link:hover::after,
-.hero-link:hover::after {
-    border-color: var(--text);
-    transform: translate(2px, -50%) rotate(45deg);
 }
 
 .updated-rule {
@@ -193,6 +185,11 @@ html[data-theme="light"] {
     }
     .hint-mouse {
         display: inline;
+    }
+    /* No chevrons with a mouse */
+    .metric-link::after,
+    .hero-link::after {
+        display: none;
     }
 }
 
