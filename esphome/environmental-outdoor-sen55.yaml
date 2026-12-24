@@ -3,9 +3,9 @@ esphome:
   friendly_name: Environmental Outdoor SEN55
 
 esp32:
-  board: esp32-c3-devkitm-1
+  board: seeed_xiao_esp32c3
   framework:
-    type: esp-idf
+    type: arduino
 
 logger:
 
@@ -15,7 +15,7 @@ api:
 
 ota:
   - platform: esphome
-    password: !secret ota_password
+    encryption:
 
 wifi:
   ssid: !secret wifi_ssid
@@ -32,9 +32,10 @@ wifi:
 
 captive_portal:
 
+
 i2c:
-  sda: GPIO8
-  scl: GPIO9
+  sda: GPIO6
+  scl: GPIO7
   scan: true
   id: bus_a
 
@@ -62,25 +63,41 @@ sensor:
       unit_of_measurement: µg/m³
       accuracy_decimals: 1
 
+    # The SEN55 reads several degrees too hot just after power-up,
+    # so temperature and humidity are ignored for the first 5 minutes
     temperature:
       name: "Temperature"
       id: sen55_temperature
       accuracy_decimals: 1
+      filters:
+        - lambda: |-
+            if (millis() < 5 * 60 * 1000) return {};  // skip this reading
+            return x;
     humidity:
       name: "Humidity"
       id: sen55_humidity
       accuracy_decimals: 1
-    voc:
+      filters:
+        - offset: 0.0
+        - lambda: |-
+            if (millis() < 5 * 60 * 1000) return {};  // skip this reading
+            return x;
+    voc_index:
       name: "VOC Index"
       id: sen55_voc
-    nox:
+      filters:
+        - heartbeat: 60s
+    nox_index:
       name: "NOx Index"
       id: sen55_nox
+      force_update: true
+      filters:
+        - heartbeat: 60s
     address: 0x69
     update_interval: 60s
 
     temperature_compensation:
-      offset: 1.6
+      offset: 0.1
       normalized_offset_slope: 0.0
       time_constant: 0
 
@@ -92,6 +109,7 @@ sensor:
     lambda: |-
       float T = id(sen55_temperature).state;
       float RH = id(sen55_humidity).state;
+      if (isnan(T) || isnan(RH)) return {};  // nothing to work with yet
       float b = 17.67;
       float c = 243.5;
       float gamma = (b * T) / (c + T) + log(RH / 100.0);
@@ -105,6 +123,7 @@ sensor:
     lambda: |-
       float T = id(sen55_temperature).state;
       float RH = id(sen55_humidity).state;
+      if (isnan(T) || isnan(RH)) return {};  // nothing to work with yet
       float hi = -8.78469475556 +
                   1.61139411 * T +
                   2.33854883889 * RH +
@@ -128,6 +147,7 @@ sensor:
 
   - platform: uptime
     name: "SEN55 Uptime"
+
 
 button:
   - platform: restart
