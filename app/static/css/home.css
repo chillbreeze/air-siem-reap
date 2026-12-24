@@ -108,12 +108,15 @@ html[data-theme="light"] {
     margin-bottom: 3rem;
 }
 
+/* Heading is hidden on screen but kept for screen readers */
 .metrics-section h2 {
-    font-size: 0.75rem;
-    text-transform: uppercase;
-    letter-spacing: 0.15em;
-    color: var(--text-dim);
-    margin-bottom: 1.5rem;
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
 }
 
 .metric-link,
@@ -266,11 +269,6 @@ html[data-theme="light"] {
     .hero {
         padding: 2rem 0 1.5rem;
         margin-bottom: 0;
-    }
-
-    /* Room between the hint and the Climate section */
-    .tap-hint {
-        margin-bottom: 3rem;
     }
 
     .hero-link {
