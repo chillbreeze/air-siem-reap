@@ -38,7 +38,7 @@ nav {
     margin-bottom: 0.5rem;
 }
 
-/* Short explanation under the unit (VOC / NOx pages): small and dim like the Updated line,
+/* Short explanation under the unit: small and dim like the Updated line,
    kept narrow so it doesn't stretch across wide screens */
 .hero-note {
     font-size: 0.8125rem;

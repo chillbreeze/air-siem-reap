@@ -53,7 +53,7 @@ Everything runs in Docker on a local mini-PC server. Python packages are install
 ## Features
 
 - Live AQI with a plain-language health tip for the current level
-- Environmental data: PM1.0, PM2.5, VOC index, NOx index, temperature, humidity, heat index, dew point, and pressure
+- Environmental data: PM1.0, PM2.5, temperature, humidity, heat index, dew point, and pressure
 - Detail page for each metric with 24-hour, 7-day, and 30-day charts and a yearly heatmap
 - "Sensor offline" warning on the home page when the newest reading is more than 15 minutes old
 - Light and dark themes

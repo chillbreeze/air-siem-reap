@@ -122,7 +122,7 @@ def sitemap():
     ]
     for key in METRIC_META:
         if key not in INFLUX_ENTITIES:
-            continue  # page exists but has no data source (e.g. PM10), so don't list it
+            continue  # no data source, so it has no page to list
         pages.append((f'/metric/{key}/', 'hourly', '0.8'))
     if NEWS_PUBLIC:
         pages.append(('/blog/', 'weekly', '0.6'))
@@ -201,14 +201,11 @@ METRIC_META = {
     'aqi':         {'label': 'AQI',         'description': 'Live Air Quality Index readings for Siem Reap, Cambodia, updated every minute, with 24-hour charts and historical trends.'},
     'pm1':         {'label': 'PM 1.0',       'description': 'Live PM 1.0 particulate matter readings for Siem Reap, Cambodia, updated every minute, with 24-hour charts and historical trends.'},
     'pm25':        {'label': 'PM 2.5',       'description': 'Live PM 2.5 particulate matter readings for Siem Reap, Cambodia, updated every minute, with 24-hour charts and historical trends.'},
-    'pm10':        {'label': 'PM 10',        'description': 'Live PM 10 particulate matter readings for Siem Reap, Cambodia, updated every minute, with 24-hour charts and historical trends.'},
     'temperature': {'label': 'Temperature',  'description': 'Live temperature readings for Siem Reap, Cambodia, updated every minute, with 24-hour charts and historical trends.'},
     'humidity':    {'label': 'Humidity',     'description': 'Live humidity readings for Siem Reap, Cambodia, updated every minute, with 24-hour charts and historical trends.'},
     'pressure':    {'label': 'Pressure',     'description': 'Live barometric pressure readings for Siem Reap, Cambodia, updated every minute, with 24-hour charts and historical trends.'},
     'heat_index':  {'label': 'Feels Like',   'description': 'Live heat index readings for Siem Reap, Cambodia, updated every minute, with 24-hour charts and historical trends.'},
     'dew_point':   {'label': 'Dew Point',    'description': 'Live dew point readings for Siem Reap, Cambodia, updated every minute, with 24-hour charts and historical trends.'},
-    'voc':         {'label': 'VOC Index',    'description': 'Live VOC Index readings for Siem Reap, Cambodia, updated every minute, with 24-hour charts and historical trends.'},
-    'nox':         {'label': 'NOx Index',    'description': 'Live NOx Index readings for Siem Reap, Cambodia, updated every minute, with 24-hour charts and historical trends.'},
 }
 
 BASE_URL = 'https://siemreap.cloud'
@@ -266,10 +263,17 @@ def _fetch_comparison(entity_key):
     return results
 
 
+@app.route('/metric/voc/')
+@app.route('/metric/nox/')
+def removed_metric():
+    """VOC and NOx were removed from the site: send old links and search results to the home page."""
+    return redirect('/', code=301)
+
+
 @app.route('/metric/<entity_key>/')
 def metric(entity_key):
     """Serve the metric history graph page with server-rendered OG tags."""
-    # Only metrics with a data source get a page; anything else (typos, PM10) is a 404
+    # Only metrics with a data source get a page; anything else (typos) is a 404
     if entity_key not in INFLUX_ENTITIES:
         abort(404)
     meta = METRIC_META.get(entity_key, {'label': 'Air Quality', 'description': 'Live air quality readings for Siem Reap, Cambodia.'})
@@ -354,8 +358,6 @@ INFLUX_ENTITIES = {
     'aqi':         ('sensor.environmental_outdoor_sen55_aqi_outdoor', None),
     'pm1':         ('μg/m³', 'environmental_outdoor_sen55_pm1_0'),
     'pm25':        ('μg/m³', 'environmental_outdoor_sen55_pm2_5'),
-    'voc':         ('sensor.environmental_outdoor_sen55_voc_index', None),
-    'nox':         ('sensor.environmental_outdoor_sen55_nox_index', None),
     'temperature': ('°C',    'environmental_outdoor_sen55_temperature'),
     'humidity':    ('%',     'environmental_outdoor_sen55_humidity'),
     'heat_index':  ('°C',    'environmental_outdoor_sen55_heat_index_outdoor'),

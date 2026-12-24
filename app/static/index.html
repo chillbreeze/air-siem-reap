@@ -36,7 +36,7 @@
         <link rel="icon" href="./images/favicon.ico" />
         <link rel="stylesheet" href="/static/css/shared.css?v=9" />
         <script defer src="/static/js/news.js?v=6"></script>
-        <link rel="stylesheet" href="/static/css/home.css?v=10" />
+        <link rel="stylesheet" href="/static/css/home.css?v=12" />
         <script>
             (function () {
                 var t = localStorage.getItem("theme");
@@ -110,9 +110,14 @@
                      Sits outside the AQI link so it doesn't look like part of that card. -->
                 <div class="updated tap-hint"><span class="hint-touch">Tap</span><span class="hint-mouse">Click</span> any number for more details</div>
 
-                <section class="pm-section">
-                    <h2>Climate</h2>
+                <section class="metrics-section">
+                    <h2>Current Conditions</h2>
                     <div class="metrics-grid">
+                        <a href="/metric/pm25/" class="metric metric-link">
+                            <div class="metric-label">PM 2.5</div>
+                            <div class="metric-value loading" id="pm25">--</div>
+                            <div class="metric-unit">&micro;g/m&sup3;</div>
+                        </a>
                         <a
                             href="/metric/temperature/"
                             class="metric metric-link"
@@ -154,32 +159,6 @@
                                 --
                             </div>
                             <div class="metric-unit">hPa</div>
-                        </a>
-                    </div>
-                </section>
-
-                <section class="pm-section">
-                    <h2>Pollution</h2>
-                    <div class="pm-grid">
-                        <a href="/metric/pm1/" class="pm-card pm-card-link">
-                            <div class="pm-label">PM 1.0</div>
-                            <div class="pm-value loading" id="pm1">--</div>
-                            <div class="pm-unit">&micro;g/m&sup3;</div>
-                        </a>
-                        <a href="/metric/pm25/" class="pm-card pm-card-link">
-                            <div class="pm-label">PM 2.5</div>
-                            <div class="pm-value loading" id="pm25">--</div>
-                            <div class="pm-unit">&micro;g/m&sup3;</div>
-                        </a>
-                        <a href="/metric/voc/" class="pm-card pm-card-link">
-                            <div class="pm-label">VOC Index</div>
-                            <div class="pm-value loading" id="voc">--</div>
-                            <div class="pm-unit">index</div>
-                        </a>
-                        <a href="/metric/nox/" class="pm-card pm-card-link">
-                            <div class="pm-label">NOx Index</div>
-                            <div class="pm-value loading" id="nox">--</div>
-                            <div class="pm-unit">index</div>
                         </a>
                     </div>
                 </section>
@@ -319,12 +298,7 @@
                         formatValue(data.aqi);
                 }
 
-                // Update PM values
-                if (data.pm1 !== undefined) {
-                    document.getElementById("pm1").textContent = formatValue(
-                        data.pm1,
-                    );
-                }
+                // Update PM 2.5
                 if (data.pm25 !== undefined) {
                     document.getElementById("pm25").textContent = formatValue(
                         data.pm25,
@@ -352,18 +326,6 @@
                 if (data.dew_point !== undefined) {
                     document.getElementById("dew-point").textContent =
                         formatValue(data.dew_point, 0);
-                }
-                if (data.voc !== undefined) {
-                    document.getElementById("voc").textContent = formatValue(
-                        data.voc,
-                        0,
-                    );
-                }
-                if (data.nox !== undefined) {
-                    document.getElementById("nox").textContent = formatValue(
-                        data.nox,
-                        0,
-                    );
                 }
 
                 // Show when the sensor actually took the reading
