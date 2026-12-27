@@ -431,7 +431,7 @@ from(bucket: "{INFLUX_BUCKET}")
 @app.route('/api/heatmap/<entity_key>')
 def get_heatmap(entity_key):
     """Fetch one value per day for a sensor for a given year: the average of the 3 hottest hours
-    for temperature, the average of the whole day for the rest."""
+    for temperature and feels like, the average of the whole day for the rest."""
     entry = INFLUX_ENTITIES.get(entity_key)
     if not entry:
         return jsonify({'error': 'Unknown entity'}), 404
@@ -442,7 +442,7 @@ def get_heatmap(entity_key):
     if not 2020 <= year <= this_year:
         return jsonify({'error': 'Invalid year'}), 400
     daily = f'  |> aggregateWindow(fn: mean, {DAILY_WINDOW})'
-    if entity_key == 'temperature':
+    if entity_key in ('temperature', 'heat_index'):
         # Average each hour, then average the 3 hottest hours of each day (smooths out short spikes)
         daily = f'''  |> aggregateWindow(every: 1h, fn: mean, createEmpty: false, timeSrc: "_start")
   |> aggregateWindow(fn: (column, tables=<-) => tables |> top(n: 3) |> mean(), {DAILY_WINDOW})'''

@@ -955,12 +955,12 @@ function hexToRgb(hex) {
                     const dataByDate = {};
                     let minVal = Infinity,
                         maxVal = -Infinity;
-                    // Temperature shows the 3 hottest hours. Today's may still be to come, so keep it
+                    // Temperature and feels like show the 3 hottest hours. Today's may still be to come, so keep it
                     // out of the color scale (today's date in Siem Reap, UTC+7)
                     const siemReapToday = new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 10);
                     for (const p of points) {
                         dataByDate[p.date] = p.value;
-                        if (key === "temperature" && p.date === siemReapToday && points.length > 1) continue;
+                        if (["temperature", "heat_index"].includes(key) && p.date === siemReapToday && points.length > 1) continue;
                         if (p.value < minVal) minVal = p.value;
                         if (p.value > maxVal) maxVal = p.value;
                     }
