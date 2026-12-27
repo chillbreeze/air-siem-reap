@@ -430,7 +430,8 @@ from(bucket: "{INFLUX_BUCKET}")
 
 @app.route('/api/heatmap/<entity_key>')
 def get_heatmap(entity_key):
-    """Fetch one value per day for a sensor for a given year: the high for temperature, the average for the rest."""
+    """Fetch one value per day for a sensor for a given year: the average of the 3 hottest hours
+    for temperature, the average of the whole day for the rest."""
     entry = INFLUX_ENTITIES.get(entity_key)
     if not entry:
         return jsonify({'error': 'Unknown entity'}), 404
@@ -440,7 +441,11 @@ def get_heatmap(entity_key):
     # Only allow sensible years, so random ?year= values can't fill up the cache
     if not 2020 <= year <= this_year:
         return jsonify({'error': 'Invalid year'}), 400
-    fn = 'max' if entity_key == 'temperature' else 'mean'
+    daily = f'  |> aggregateWindow(fn: mean, {DAILY_WINDOW})'
+    if entity_key == 'temperature':
+        # Average each hour, then average the 3 hottest hours of each day (smooths out short spikes)
+        daily = f'''  |> aggregateWindow(every: 1h, fn: mean, createEmpty: false, timeSrc: "_start")
+  |> aggregateWindow(fn: (column, tables=<-) => tables |> top(n: 3) |> mean(), {DAILY_WINDOW})'''
     range_start = f'{year}-01-01T00:00:00+07:00'
     range_stop = f'{year + 1}-01-01T00:00:00+07:00'
 
@@ -452,7 +457,7 @@ from(bucket: "{INFLUX_BUCKET}")
   |> range(start: {range_start}, stop: {range_stop})
   |> filter(fn: (r) => r["_measurement"] == "{measurement}")
   |> filter(fn: (r) => r["_field"] == "value")
-  |> aggregateWindow(fn: {fn}, {DAILY_WINDOW})
+{daily}
 '''
     else:
         query = f'''
@@ -461,7 +466,7 @@ from(bucket: "{INFLUX_BUCKET}")
   |> filter(fn: (r) => r["_measurement"] == "{measurement}")
   |> filter(fn: (r) => r["entity_id"] == "{entity_id}")
   |> filter(fn: (r) => r["_field"] == "value")
-  |> aggregateWindow(fn: {fn}, {DAILY_WINDOW})
+{daily}
 '''
 
     def fetch():
