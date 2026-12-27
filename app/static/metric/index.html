@@ -874,7 +874,8 @@ function hexToRgb(hex) {
 
                 function getGradientColor(val, minVal, maxVal) {
                     if (minVal === maxVal) return meta.color;
-                    const t = (val - minVal) / (maxVal - minVal);
+                    // Keep within the scale, since today can fall outside it
+                    const t = Math.min(1, Math.max(0, (val - minVal) / (maxVal - minVal)));
                     const base = getHeatmapBase();
                     const end = hexToRgb(meta.color);
                     const r = Math.round(base[0] + t * (end[0] - base[0]));
@@ -954,8 +955,12 @@ function hexToRgb(hex) {
                     const dataByDate = {};
                     let minVal = Infinity,
                         maxVal = -Infinity;
+                    // Temperature shows daily highs. Today's high isn't in yet, so keep it
+                    // out of the color scale (today's date in Siem Reap, UTC+7)
+                    const siemReapToday = new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 10);
                     for (const p of points) {
                         dataByDate[p.date] = p.value;
+                        if (key === "temperature" && p.date === siemReapToday && points.length > 1) continue;
                         if (p.value < minVal) minVal = p.value;
                         if (p.value > maxVal) maxVal = p.value;
                     }
