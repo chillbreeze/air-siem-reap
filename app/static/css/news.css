@@ -248,10 +248,6 @@
     font-weight: 700;
 }
 
-html[data-theme="light"] .news-new-tag {
-    color: #0369a1;
-}
-
 /* ---- Make it obvious that a post card opens the full article ---- */
 /* "Read the full post →" line at the bottom of each card */
 .news-read-more {
@@ -285,10 +281,6 @@ html[data-theme="light"] .news-new-tag {
     transition:
         border-color 0.2s,
         transform 0.2s;
-}
-
-html[data-theme="light"] .news-item::after {
-    border-color: #b5b5b5;
 }
 
 .news-item:hover::after {

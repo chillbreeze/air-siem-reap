@@ -9,11 +9,6 @@
     --warning: #eab308;
 }
 
-html[data-theme="light"] {
-    --chevron: #b5b5b5;
-    --warning: #a16207; /* darker amber so small text stays readable */
-}
-
 .hero {
     text-align: center;
     padding: 1.5rem 3rem 1.5rem;

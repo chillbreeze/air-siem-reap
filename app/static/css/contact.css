@@ -11,10 +11,6 @@
     color: #fafafa;
 }
 
-html[data-theme="light"] .contact-hero-title {
-    color: #1e1e1e;
-}
-
 .contact-section {
     max-width: 540px;
     margin: 0 auto 4rem;

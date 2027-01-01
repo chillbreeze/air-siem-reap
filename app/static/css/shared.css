@@ -58,55 +58,6 @@
     --heatmap-base: 26, 26, 26;
 }
 
-html[data-theme="light"] {
-    --bg: #f5f5f5;
-    --text: #111111;
-    --text-dim: #666666;
-    --card-bg: #ffffff;
-    --border: #e0e0e0;
-    --hover-bg: #ebebeb;
-    --heatmap-base: 215, 215, 215;
-}
-
-.theme-toggle {
-    background: none;
-    border: none;
-    appearance: none;
-    -webkit-appearance: none;
-    color: var(--text-dim);
-    cursor: pointer;
-    padding: 0.25rem;
-    display: inline-flex;
-    align-items: center;
-    transition: color 0.2s;
-}
-
-.theme-toggle:hover {
-    color: var(--text);
-}
-
-.theme-toggle svg {
-    width: 16px;
-    height: 16px;
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 2;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-}
-
-.icon-moon {
-    display: none;
-}
-
-html[data-theme="light"] .icon-sun {
-    display: none;
-}
-
-html[data-theme="light"] .icon-moon {
-    display: block;
-}
-
 * {
     margin: 0;
     padding: 0;
@@ -174,10 +125,6 @@ header h1 a {
 nav {
     display: flex;
     align-items: center;
-}
-
-nav .theme-toggle {
-    margin-left: auto;
 }
 
 .nav-link:hover {
@@ -273,23 +220,13 @@ footer {
     text-shadow: 0 0 10px rgba(56, 189, 248, 0.9);
 }
 
-html[data-theme="light"] .nav-news.has-new {
-    color: #0369a1;
-    text-shadow: 0 0 6px rgba(3, 105, 161, 0.3);
-}
-
 /* PLAY glows orange while there is a new game (see news.js) */
 .nav-play.has-new {
     color: #fdba74;
     text-shadow: 0 0 10px rgba(249, 115, 22, 0.9);
 }
 
-html[data-theme="light"] .nav-play.has-new {
-    color: #c2410c;
-    text-shadow: 0 0 6px rgba(194, 65, 12, 0.3);
-}
-
-/* Four nav links + theme button: tighten the gaps a little on narrow phones */
+/* Tighten the gaps a little on narrow phones */
 @media (max-width: 420px) {
     .nav-link + .nav-link {
         margin-left: 1rem;
