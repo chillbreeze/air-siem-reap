@@ -65,17 +65,13 @@ def images(filename):
     return send_from_directory('static/images', filename)
 
 
-@app.route('/faq/')
-def faq():
-    """Serve the FAQ page."""
-    return send_from_directory('static/faq', 'index.html')
-
-
 @app.route('/about/')
+@app.route('/faq/')
 def about():
-    """The About page was merged into the FAQ: send old links and search results there.
-    301 = moved for good, so search engines update their links too."""
-    return redirect('/faq/', code=301)
+    """Serve the About page. It used to be the FAQ at /faq/, so that address shows it too.
+    Don't redirect /faq/ here: /about/ used to redirect to /faq/ for good (301), and browsers
+    that remember that would be sent back and forth forever."""
+    return send_from_directory('static/about', 'index.html')
 
 
 @app.route('/contact/')
@@ -124,7 +120,7 @@ def sitemap():
     # (path, how often it changes, priority)
     pages = [
         ('/', 'hourly', '1.0'),
-        ('/faq/', 'monthly', '0.7'),
+        ('/about/', 'monthly', '0.7'),
     ]
     for key in METRIC_META:
         if key not in INFLUX_ENTITIES:

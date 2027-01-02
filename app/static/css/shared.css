@@ -155,7 +155,7 @@ footer {
     margin-top: 0.5rem;
 }
 
-/* "About this project" (not on the FAQ page, where it leads) */
+/* "About this project" (not on the About page, where it leads) */
 .footer-link {
     display: inline-block;
     padding: 0.6rem 1rem;    /* easier to tap */

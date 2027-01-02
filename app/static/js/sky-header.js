@@ -31,7 +31,7 @@ const skyHeader = (() => {
         leaf:   [[40, 88, 50],    [6, 16, 18],   .42],
     };
     const el = document.querySelector('.sky-header');
-    const clear = 'clear' in el.dataset;    // <header data-clear>: always a clean sky, only day/night changes (Blog, FAQ)
+    const clear = 'clear' in el.dataset;    // <header data-clear>: always a clean sky, only day/night changes (Blog, About)
     const calm = matchMedia('(prefers-reduced-motion: reduce)');
     const mix = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
     let shown = null, timer = 0;
