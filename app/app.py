@@ -7,7 +7,8 @@ Reads sensor data from InfluxDB and serves the dashboard pages and JSON API.
 import os
 import re
 import time
-from urllib.parse import quote
+from html import escape
+from urllib.parse import quote, unquote
 from datetime import datetime, timedelta, timezone
 from flask import Flask, abort, jsonify, redirect, request, send_from_directory, render_template_string
 from influxdb_client import InfluxDBClient
@@ -576,6 +577,8 @@ from(bucket: "{INFLUX_BUCKET}")
 # Add a "draft: yes" line to keep a post off the News list and sitemap while you work on it.
 # A draft can still be opened at its own address (/blog/<file name>/) to preview it.
 # Images go in app/blog/images/ (Obsidian can show them while writing) and are served at /blog/images/<file>.
+# Short silent clips work the same way: ![[clip.mp4]] plays by itself in a loop, like a GIF.
+# A picture with the same name (clip.jpg) is shown until the clip has loaded.
 # ---------------------------------------------------------------------------
 NEWS_DIR = os.path.join(app.root_path, 'blog')
 NEWS_IMAGES_DIR = os.path.join(NEWS_DIR, 'images')
@@ -640,10 +643,20 @@ def fix_image_links(body):
             return caption.strip(), f'{{width={width.strip()}}}'
         return alt.strip(), ''
 
+    def video(name, alt):
+        # muted + playsinline: phones only autoplay silent clips, and would otherwise open them full screen
+        poster = name[:-4] + '.jpg'
+        poster = f' poster="/blog/images/{quote(poster)}"' if os.path.exists(os.path.join(NEWS_IMAGES_DIR, poster)) else ''
+        label = f' aria-label="{escape(alt)}"' if alt else ''
+        return (f'\n\n<div class="news-video"><video src="/blog/images/{quote(name)}"{poster}{label}'
+                ' autoplay muted loop playsinline controls preload="metadata"></video></div>\n\n')
+
     def wiki_image(match):
         name, _, alt = match.group(1).partition('|')
         alt, width = split_width(alt)
         name = os.path.basename(name.strip())
+        if name.lower().endswith('.mp4'):
+            return video(name, alt)
         return f'![{alt}](/blog/images/{quote(name)}){width}'
 
     def md_image(match):
@@ -651,6 +664,8 @@ def fix_image_links(body):
         if target.startswith(('/', 'http://', 'https://')):
             return match.group(0)
         alt, width = split_width(alt)
+        if target.lower().endswith('.mp4'):
+            return video(unquote(os.path.basename(target)), alt)
         return f'![{alt}](/blog/images/{os.path.basename(target)}){width}'
 
     body = re.sub(r'!\[\[([^\]]+)\]\]', wiki_image, body)
