@@ -12,5 +12,5 @@ jobs:
       - name: Audit live site
         uses: treosh/lighthouse-ci-action@v12
         with:
-          urls: "https://air.siemreap.cloud"
+          urls: "https://siemreap.cloud"
           temporaryPublicStorage: true
