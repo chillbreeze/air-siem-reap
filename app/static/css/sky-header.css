@@ -1,0 +1,44 @@
+/* Sky header on the Home, Blog and FAQ pages: colors come from js/sky-header.js as --c-* variables */
+.sky-header {
+    position: relative;
+    overflow: hidden;
+    height: 180px;
+    padding: 1.1rem 1.4rem;
+    margin-bottom: 0.75rem;
+    border: 1px solid var(--border);
+    background: #4a5a66;
+}
+.sky-header h1, .sky-header .location {
+    position: relative;      /* above the picture */
+    color: #fff;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
+}
+.sky-scene { position: absolute; inset: 0; width: 100%; height: 100%; }
+.s-top { stop-color: var(--c-top); }
+.s-low { stop-color: var(--c-low); }
+.stars { fill: #fff; opacity: var(--stars); }
+.sun, .moon { fill: var(--c-sun); }
+.sun { opacity: var(--sun); }
+.moon { opacity: var(--moon); }
+.far { fill: var(--c-far); }
+.temple { fill: var(--c-temple); opacity: var(--temple); }
+.gaps { fill: var(--c-gaps); opacity: var(--temple); }
+.trees { fill: var(--c-trees); }
+.veil { opacity: var(--veil); }
+.smoke { opacity: var(--smoke); }
+.field { fill: var(--c-field); }
+.lawn { fill: var(--c-lawn); }
+.trunk { fill: var(--c-trunk); }
+.leaf { fill: var(--c-leaf); }
+@media (max-width: 768px) {
+    .sky-header { height: 124px; padding: 0.7rem 0.9rem; gap: 0.1rem; justify-content: flex-start; margin-bottom: 0.5rem; }
+    .sky-header h1 { font-size: 1rem; }
+    .sky-header .location { font-size: 0.8rem; }
+}
+/* Phones: slide the scene left so the whole temple and the sun/moon fit, with space on the right.
+   758px = scene width at this height; 176px of its right side is cut off. */
+@media (max-width: 590px) {
+    .sky-scene { left: auto; right: -176px; width: 758px; }
+}
+/* Narrow phones: keep the title clear of the middle tower */
+@media (max-width: 380px) { .sky-header h1 { font-size: 0.875rem; } }

@@ -31,6 +31,7 @@ const skyHeader = (() => {
         leaf:   [[40, 88, 50],    [6, 16, 18],   .42],
     };
     const el = document.querySelector('.sky-header');
+    const clear = 'clear' in el.dataset;    // <header data-clear>: always a clean sky, only day/night changes (Blog, FAQ)
     const calm = matchMedia('(prefers-reduced-motion: reduce)');
     const mix = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
     let shown = null, timer = 0;
@@ -73,6 +74,7 @@ const skyHeader = (() => {
         put('--smoke', haze * .75);
     }
     function set(aqi) {
+        if (clear) return;
         aqi = parseFloat(aqi);
         if (!Number.isFinite(aqi)) return;
         localStorage.setItem('lastAqi', aqi);       // next visit starts with the right sky
@@ -85,7 +87,7 @@ const skyHeader = (() => {
             if (t < 1) timer = requestAnimationFrame(step);
         })(start);
     }
-    paint(Number(localStorage.getItem('lastAqi')) || 40);
+    paint(clear ? 0 : Number(localStorage.getItem('lastAqi')) || 40);
     setInterval(() => paint(shown), 60000);         // keep up with dusk and dawn
     return { set };
 })();
