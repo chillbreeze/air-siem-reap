@@ -290,7 +290,7 @@ def metric(entity_key):
     # Link preview picture: the metric's own, or the home page's if it has none
     og_file = f'og-{entity_key}.png'
     if not os.path.exists(os.path.join(app.root_path, 'static', 'images', og_file)):
-        og_file = 'og.png?v=2'
+        og_file = 'og.png?v=4'
 
     template_path = os.path.join(app.root_path, 'static', 'metric', 'index.html')
     with open(template_path) as f:
@@ -301,6 +301,8 @@ def metric(entity_key):
         og_description=meta['description'],
         og_url=f"{BASE_URL}/metric/{entity_key}/",
         og_image=f"{BASE_URL}/images/{og_file}",
+        # the shared og.png is double size; the per-metric pictures are 1200x630
+        og_size=(2400, 1260) if og_file.startswith('og.png') else (1200, 630),
         day_direction=day_dir,
         day_delta=day_delta,
         week_direction=week_dir,
