@@ -1,10 +1,10 @@
 [![Lighthouse Audit](https://github.com/chillbreeze/air-siem-reap/actions/workflows/lighthouse.yml/badge.svg)](https://github.com/chillbreeze/air-siem-reap/actions/workflows/lighthouse.yml)
 
-# air.siemreap.cloud
+# siemreap.cloud
 
 A personal project demonstrating real-time air quality and climate monitoring for Siem Reap, Cambodia. This project showcases integration of IoT sensors, Home Assistant automation, and full-stack web development.
 
-**Live:** [air.siemreap.cloud](https://air.siemreap.cloud)
+**Live:** [siemreap.cloud](https://siemreap.cloud)
 
 <table>
   <tr>
@@ -13,7 +13,7 @@ A personal project demonstrating real-time air quality and climate monitoring fo
   </tr>
   <tr>
     <td align="center"><img src="screenshots/aqi-website-screenshot-humidity.png" width="400" /><br/><sub>Humidity</sub></td>
-    <td align="center"><img src="screenshots/aqi-website-screenshot-faq.png" width="400" /><br/><sub>FAQ</sub></td>
+    <td align="center"><img src="screenshots/aqi-website-screenshot-about.png" width="400" /><br/><sub>About</sub></td>
   </tr>
 </table>
 
