@@ -52,7 +52,6 @@
 }
 
 .news-date {
-    font-family: "Space Mono", monospace;
     font-size: 0.72rem;
     letter-spacing: 0.08em;
     text-transform: uppercase;
@@ -83,9 +82,8 @@
 }
 
 .news-post-title {
-    font-family: "Space Mono", monospace;
     font-size: clamp(1.3rem, 3.5vw, 2rem);
-    font-weight: 700;
+    font-weight: 500;
     line-height: 1.2;
     color: var(--text);
     margin: 0 0 0.5rem;
@@ -245,7 +243,7 @@
 .news-new-tag {
     margin-left: 0.5rem;
     color: #38bdf8;
-    font-weight: 700;
+    font-weight: 500;
 }
 
 /* ---- Make it obvious that a post card opens the full article ---- */
