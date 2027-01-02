@@ -290,7 +290,7 @@ def metric(entity_key):
     # Link preview picture: the metric's own, or the home page's if it has none
     og_file = f'og-{entity_key}.png'
     if not os.path.exists(os.path.join(app.root_path, 'static', 'images', og_file)):
-        og_file = 'og.png?v=4'
+        og_file = 'og.png?v=5'
 
     template_path = os.path.join(app.root_path, 'static', 'metric', 'index.html')
     with open(template_path) as f:
