@@ -142,7 +142,7 @@ footer {
 }
 
 .footer-text {
-    max-width: 440px;
+    max-width: 640px;
     margin: 0 auto;
     font-size: 0.75rem;
     color: var(--text-dim);
@@ -150,13 +150,7 @@ footer {
     text-wrap: balance;      /* lines of even length, no leftover word at the end */
 }
 
-/* The credit on top works like a small heading */
-.footer-credit {
-    color: var(--text);
-    font-weight: 500;
-}
-
-/* Small gap between the credit and the description */
+/* Small gap between the two sentences */
 .footer-text + .footer-text {
     margin-top: 0.5rem;
 }
