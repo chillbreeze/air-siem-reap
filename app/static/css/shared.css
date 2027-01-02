@@ -200,10 +200,25 @@ footer {
 
 /* ---- "New post" glow on the BLOG link (set by static/js/news.js) ----
    Sky blue, so it isn't confused with the AQI colors (green/yellow/orange/red/purple).
-   A steady soft glow (no pulsing) until the visitor opens the blog. */
+   Fades down to the normal gray and back 6 times (12 seconds), then stays lit until the visitor opens the blog. */
 .nav-news.has-new {
-    color: #bae6fd;
-    text-shadow: 0 0 10px rgba(56, 189, 248, 0.9);
+    color: #7dd3fc;
+    text-shadow: 0 0 6px rgba(56, 189, 248, 0.9), 0 0 16px rgba(56, 189, 248, 0.8);
+    animation: news-pulse 2s ease-in-out 6;
+}
+
+@keyframes news-pulse {
+    50% {
+        color: var(--text-dim);
+        text-shadow: 0 0 6px rgba(56, 189, 248, 0), 0 0 16px rgba(56, 189, 248, 0);
+    }
+}
+
+/* People who asked their device for less motion get the steady glow, no pulsing */
+@media (prefers-reduced-motion: reduce) {
+    .nav-news.has-new {
+        animation: none;
+    }
 }
 
 /* PLAY glows orange while there is a new game (see news.js) */
