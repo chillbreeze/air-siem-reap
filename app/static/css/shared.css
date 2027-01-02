@@ -155,19 +155,29 @@ footer {
     margin-top: 0.5rem;
 }
 
-/* "About this project" (not on the About page, where it leads) */
-.footer-link {
-    display: inline-block;
-    padding: 0.6rem 1rem;    /* easier to tap */
+/* Home | Blog | About at the bottom of every page.
+   A div, not a <nav>: metric.css styles every <nav> as the top menu. */
+.footer-nav {
+    display: flex;
+    justify-content: center;
+    margin-top: 0.4rem;
     font-size: 0.75rem;
+}
+
+.footer-nav a {
+    padding: 0.7rem 1rem;    /* easy to tap */
     color: var(--text-dim);
     text-decoration: none;
 }
 
-.footer-link:hover {
+/* Short line between the links */
+.footer-nav a + a {
+    background: linear-gradient(#444, #444) left center / 1px 0.75rem no-repeat;
+}
+
+.footer-nav a:hover,
+.footer-nav a[aria-current="page"] {
     color: var(--text);
-    text-decoration: underline;
-    text-underline-offset: 3px;
 }
 
 .error-state {
