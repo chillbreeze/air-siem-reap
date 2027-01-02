@@ -203,6 +203,7 @@ METRIC_META = {
     'aqi':         {'label': 'AQI',         'description': 'Live Air Quality Index readings for Siem Reap, Cambodia, updated every minute, with 24-hour charts and historical trends.'},
     'pm1':         {'label': 'PM 1.0',       'description': 'Live PM 1.0 particulate matter readings for Siem Reap, Cambodia, updated every minute, with 24-hour charts and historical trends.'},
     'pm25':        {'label': 'PM 2.5',       'description': 'Live PM 2.5 particulate matter readings for Siem Reap, Cambodia, updated every minute, with 24-hour charts and historical trends.'},
+    'pm10':        {'label': 'PM 10',        'description': 'Live PM 10 particulate matter readings for Siem Reap, Cambodia, updated every minute, with 24-hour charts and historical trends.'},
     'temperature': {'label': 'Temperature',  'description': 'Live temperature readings for Siem Reap, Cambodia, updated every minute, with 24-hour charts and historical trends.'},
     'humidity':    {'label': 'Humidity',     'description': 'Live humidity readings for Siem Reap, Cambodia, updated every minute, with 24-hour charts and historical trends.'},
     'pressure':    {'label': 'Pressure',     'description': 'Live barometric pressure readings for Siem Reap, Cambodia, updated every minute, with 24-hour charts and historical trends.'},
@@ -285,6 +286,11 @@ def metric(entity_key):
     week_dir,  week_delta  = cmp.get('week',  (None, None))
     month_dir, month_delta = cmp.get('month', (None, None))
 
+    # Link preview picture: the metric's own, or the home page's if it has none
+    og_file = f'og-{entity_key}.png'
+    if not os.path.exists(os.path.join(app.root_path, 'static', 'images', og_file)):
+        og_file = 'og.png?v=2'
+
     template_path = os.path.join(app.root_path, 'static', 'metric', 'index.html')
     with open(template_path) as f:
         template_str = f.read()
@@ -293,7 +299,7 @@ def metric(entity_key):
         og_title=f"{meta['label']} | Siem Reap Air Quality Monitor, Cambodia",
         og_description=meta['description'],
         og_url=f"{BASE_URL}/metric/{entity_key}/",
-        og_image=f"{BASE_URL}/images/og-{entity_key}.png",
+        og_image=f"{BASE_URL}/images/{og_file}",
         day_direction=day_dir,
         day_delta=day_delta,
         week_direction=week_dir,
@@ -360,6 +366,7 @@ INFLUX_ENTITIES = {
     'aqi':         ('sensor.environmental_outdoor_sen55_aqi_outdoor', None),
     'pm1':         ('μg/m³', 'environmental_outdoor_sen55_pm1_0'),
     'pm25':        ('μg/m³', 'environmental_outdoor_sen55_pm2_5'),
+    'pm10':        ('μg/m³', 'environmental_outdoor_sen55_pm10'),
     'temperature': ('°C',    'environmental_outdoor_sen55_temperature'),
     'humidity':    ('%',     'environmental_outdoor_sen55_humidity'),
     'heat_index':  ('°C',    'environmental_outdoor_sen55_heat_index_outdoor'),
